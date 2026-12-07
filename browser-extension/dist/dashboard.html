@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>書籤檢測分類工作室（Bookmark Audit Studio）</title>
+  <link rel="icon" type="image/svg+xml" href="icons/logo.svg" />
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/icon48.png" />
+  <link rel="shortcut icon" href="icons/logo.ico" />
+  <link rel="stylesheet" href="dashboard/dashboard.css" />
+</head>
+<body>
+  <div class="layout">
+    <!-- Left Sidebar (Section 2.1) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="icons/logo.svg" alt="書籤檢測分類工作室（Bookmark Audit Studio）Logo" class="brand-logo" width="36" height="36" />
+        <div>
+          <div class="brand-name">Bookmark Audit Studio</div>
+          <div class="brand-sub">書籤檢測分類工作室</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="all">
+          <span>📋</span> 全部書籤
+          <span id="badgeAll" class="nav-badge">0</span>
+        </button>
+        <button class="nav-item" data-view="tasks">
+          <span>⚡</span> 檢測任務中心
+          <span id="badgeTasks" class="nav-badge nav-badge-subtle">待機</span>
+        </button>
+        <button class="nav-item" data-view="categories">
+          <span>🏷️</span> 分類標籤管理
+        </button>
+        <button class="nav-item" data-view="folders">
+          <span>📁</span> 資料夾與同步
+        </button>
+        <button class="nav-item" data-view="cleanup">
+          <span>🧹</span> 失效清理區
+          <span id="badgeCleanup" class="nav-badge nav-badge-danger">0</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span>⚙️</span> 系統設定
+        </button>
+      </nav>
+
+      <!-- Live Sidebar Category Tree Quick Filter -->
+      <div class="sidebar-tree">
+        <div class="sidebar-tree-title">快速分類樹</div>
+        <div id="sidebarCategoryTree" class="tree-list"></div>
+      </div>
+
+      <!-- Compact Live Scan Monitor -->
+      <div class="sidebar-scanner">
+        <div class="scanner-head">
+          <span>背景引擎</span>
+          <span id="sidebarStatusPill" class="pill pill-idle">待機中</span>
+        </div>
+        <div id="sidebarProgressText" class="scanner-progress">0 / 0 (0%)</div>
+        <div class="progress-track">
+          <div id="sidebarProgressBar" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <div id="sidebarActiveUrl" class="scanner-url">點擊「檢測任務中心」匯入書籤</div>
+        <div class="scanner-btns">
+          <button id="sideBtnStart" class="btn btn-primary btn-xs" disabled>開始檢測</button>
+          <button id="sideBtnPause" class="btn btn-warning btn-xs hidden">暫停</button>
+          <button id="sideBtnResume" class="btn btn-primary btn-xs hidden">繼續</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrap">
+      <!-- Top Header Bar -->
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">全部書籤</h1>
+          <div id="sourceSubtitle" class="topbar-sub">全獨立本地運行 • IndexedDB 持久化資料庫</div>
+        </div>
+        <div class="topbar-actions">
+          <button id="topBtnBrowserImport" class="btn btn-primary btn-sm">🌐 一鍵讀取瀏覽器書籤</button>
+          <label class="btn btn-outline btn-sm" for="topFileInput">
+            📂 匯入 bookmarks.html
+            <input id="topFileInput" type="file" accept=".html,.htm" hidden />
+          </label>
+          <button id="topBtnOpenExport" class="btn btn-secondary btn-sm">📤 匯出 / 匯入報表 (CSV / JSON)</button>
+        </div>
+      </header>
+
+      <!-- Persistent Top KPI Cards (Section 2.1) -->
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <div class="kpi-label">總書籤數</div>
+          <div id="kpiTotal" class="kpi-num">0</div>
+          <div id="kpiCheckedSub" class="kpi-sub">已檢測 0 筆</div>
+        </div>
+        <div class="kpi-card kpi-valid">
+          <div class="kpi-label">有效網址 (VALID)</div>
+          <div id="kpiValid" class="kpi-num">0</div>
+          <div id="kpiValidRate" class="kpi-sub">存活率 0%</div>
+        </div>
+        <div class="kpi-card kpi-invalid">
+          <div class="kpi-label">失效 / 異常數</div>
+          <div id="kpiInvalid" class="kpi-num">0</div>
+          <div id="kpiUnknownSub" class="kpi-sub">WAF 待確認：0 筆</div>
+        </div>
+        <div class="kpi-card kpi-cat">
+          <div class="kpi-label">已分類 / 未分類比例</div>
+          <div id="kpiClassified" class="kpi-num">0%</div>
+          <div id="kpiClassifiedSub" class="kpi-sub">已分類 0 / 未分類 0</div>
+        </div>
+      </div>
+
+      <!-- Live Task Progress Banner (visible across all views while scanning/retrying) -->
+      <div id="liveRunBanner" class="live-banner hidden">
+        <div class="live-banner-top">
+          <div class="live-banner-info">
+            <span id="liveBannerLabel" class="live-banner-label">🔄 正在執行【重新檢測】</span>
+            <strong id="liveBannerCount">0 / 0 (0%)</strong>
+            <span id="liveBannerUrl" class="live-banner-url"></span>
+          </div>
+          <div class="live-banner-actions">
+            <button id="bannerBtnPause" class="btn btn-warning btn-sm">⏸ 暫停</button>
+            <button id="bannerBtnResume" class="btn btn-primary btn-sm hidden">▶ 繼續</button>
+            <button id="bannerBtnGoTasks" class="btn btn-outline btn-sm">前往任務中心 →</button>
+          </div>
+        </div>
+        <div class="progress-track progress-banner">
+          <div id="liveBannerBar" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <main class="content">
+        <!-- VIEW 1: ALL BOOKMARKS (Audit & Catalog Data Grid) -->
+        <section id="view-all" class="view active">
+          <div class="panel toolbar-panel">
+            <div class="filters-bar">
+              <input id="filterSearch" type="search" class="input search-input" placeholder="🔍 即時搜尋標題、網址、300 字摘要、資料夾、標籤或備註..." />
+              <select id="filterStatus" class="select">
+                <option value="all">全部狀態</option>
+                <option value="VALID">✅ VALID (有效)</option>
+                <option value="INVALID_ONLY">❌ 全部失效 / 異常</option>
+                <option value="UNCHECKED">⏳ 尚未檢測</option>
+                <option value="DEAD_404">DEAD_404</option>
+                <option value="DEAD_UNREACHABLE">DEAD_UNREACHABLE</option>
+                <option value="TIMEOUT">TIMEOUT</option>
+                <option value="SSL_ERROR">SSL_ERROR</option>
+                <option value="SOFT_404_PARKED">SOFT_404_PARKED</option>
+                <option value="DOMAIN_CHANGED">DOMAIN_CHANGED</option>
+                <option value="BLOCKED_WAF">BLOCKED_WAF</option>
+              </select>
+              <select id="filterCategory" class="select">
+                <option value="all">全部分類</option>
+              </select>
+              <select id="filterFolder" class="select">
+                <option value="all">全部原始資料夾</option>
+              </select>
+              <button id="btnClearFilters" class="btn btn-ghost btn-sm">重設</button>
+            </div>
+
+            <!-- Bulk Actions Bar -->
+            <div id="bulkBar" class="bulk-bar hidden">
+              <span id="bulkCount" class="bulk-count">已勾選 0 筆</span>
+              <div class="bulk-controls">
+                <select id="bulkCategorySelect" class="select select-sm"></select>
+                <button id="btnBulkCategory" class="btn btn-secondary btn-sm">批次修改分類</button>
+                <select id="bulkFolderSelect" class="select select-sm" title="目標瀏覽器資料夾"></select>
+                <button id="btnBulkMoveFolder" class="btn btn-secondary btn-sm">📁 移至瀏覽器資料夾</button>
+                <button id="btnBulkRecheck" class="btn btn-outline btn-sm">🔄 批次重測</button>
+                <button id="btnBulkExport" class="btn btn-outline btn-sm">📤 匯出勾選</button>
+                <button id="btnBulkDelete" class="btn btn-danger btn-sm">🗑️ 批次刪除</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel table-panel">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="col-check"><input id="chkSelectAll" type="checkbox" /></th>
+                    <th class="col-main sortable" data-sort="bookmark_title">書籤標題 / 網址 / 300字摘要 <span class="sort-icon">↕</span></th>
+                    <th class="col-folder sortable" data-sort="folder_path">原始資料夾 <span class="sort-icon">↕</span></th>
+                    <th class="col-cat sortable" data-sort="category">分類與標籤 <span class="sort-icon">↕</span></th>
+                    <th class="col-status sortable" data-sort="check_result">檢測狀態 <span class="sort-icon">↕</span></th>
+                    <th class="col-time sortable" data-sort="checked_at">檢測時間 <span class="sort-icon">↕</span></th>
+                    <th class="col-actions">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="recordsTbody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination">
+              <div id="paginationInfo" class="muted">共 0 筆資料</div>
+              <div class="pagination-controls">
+                <select id="pageSizeSelect" class="select select-sm">
+                  <option value="25">25 筆 / 頁</option>
+                  <option value="50" selected>50 筆 / 頁</option>
+                  <option value="100">100 筆 / 頁</option>
+                </select>
+                <button id="btnPrevPage" class="btn btn-outline btn-sm">上一頁</button>
+                <span id="pageIndicator" class="page-indicator">1 / 1</span>
+                <button id="btnNextPage" class="btn btn-outline btn-sm">下一頁</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: SCAN TASK CENTER -->
+        <section id="view-tasks" class="view">
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>三軌書籤匯入來源</h2>
+                <select id="importMergeMode" class="select select-sm" title="匯入模式">
+                  <option value="merge_update">合併更新現有欄位（CSV / JSON 編輯回寫推薦）</option>
+                  <option value="replace">覆蓋目前資料庫</option>
+                  <option value="append">附加至現有資料</option>
+                </select>
+              </div>
+              <div class="import-primary-box">
+                <div>
+                  <strong>🌐 直接讀取當前瀏覽器書籤（主要功能）</strong>
+                  <div class="muted">透過 Chrome Bookmarks API 讀取完整資料夾結構，並支援清理區同步刪除</div>
+                </div>
+                <button id="taskBtnBrowserImport" class="btn btn-primary">一鍵讀取書籤</button>
+              </div>
+              <label id="taskDropZone" class="drop-zone" for="taskFileInput">
+                <input id="taskFileInput" type="file" accept=".html,.htm" hidden />
+                <strong>📂 拖曳或上傳外部 <code>bookmarks*.html</code>（輔助功能）</strong>
+                <span class="muted">完整保留 &lt;DL&gt;/&lt;H3&gt; 巢狀路徑，適合整合多台電腦或歷史備份檔</span>
+              </label>
+              <div class="import-json-box">
+                <div>
+                  <strong>📊 匯入 JSON / CSV 報表（Excel 編輯分類、標題回寫 & 跨電腦還原）</strong>
+                  <div class="muted">支援用 Excel / Google Sheets / VS Code 修改分類、網站名稱、標籤、備註後直接匯回套用</div>
+                </div>
+                <label class="btn btn-secondary btn-sm" for="taskDataFileInput">
+                  📥 匯入 JSON / CSV
+                  <input id="taskDataFileInput" type="file" accept=".json,.csv,application/json,text/csv" hidden />
+                </label>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>檢測任務調度控制</h2>
+                <span id="taskStatusPill" class="pill pill-idle">待機中</span>
+              </div>
+              <div id="taskProgressLabel" class="task-big-progress">0 / 0 已檢測（0%）</div>
+              <div class="progress-track progress-lg">
+                <div id="taskProgressBar" class="progress-fill" style="width: 0%"></div>
+              </div>
+              <div id="taskQueueBreakdown" class="queue-stats"></div>
+              <div id="taskActiveList" class="active-list"></div>
+
+              <div class="task-controls">
+                <button id="taskBtnStart" class="btn btn-primary" disabled>▶ 開始批次檢測</button>
+                <button id="taskBtnPause" class="btn btn-warning hidden">⏸ 暫停任務</button>
+                <button id="taskBtnResume" class="btn btn-primary hidden">▶ 繼續檢測（斷點續傳）</button>
+                <button id="taskBtnRetryTimeouts" class="btn btn-outline">⏱️ 針對逾時項目重試</button>
+                <button id="taskBtnReset" class="btn btn-danger-outline">🗑️ 清空資料庫</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>8 類檢測狀態即時分佈（點擊直接篩選）</h2>
+            </div>
+            <div id="statusChart" class="bar-chart"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: CATEGORY & TAG MANAGEMENT -->
+        <section id="view-categories" class="view">
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>分類分佈統計</h2>
+                <div class="head-actions">
+                  <button id="btnAutoClassify" class="btn btn-primary btn-sm">✨ 規則自動分類</button>
+                  <button id="btnAutoClassifyForce" class="btn btn-outline btn-sm">強制全部重分類</button>
+                  <button id="btnAiClassify" class="btn btn-purple btn-sm">🤖 AI 輔助分類（有效且未分類）</button>
+                </div>
+              </div>
+              <div id="categoryChart" class="bar-chart"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>新增自動分類規則</h2>
+                <button id="btnResetDefaultRules" class="btn btn-ghost btn-sm">恢復預設規則</button>
+              </div>
+              <div class="stack-form">
+                <div class="form-row-inline">
+                  <input id="newRuleName" type="text" class="input" placeholder="分類名稱（如：財經投資）" />
+                  <input id="newRuleColor" type="color" class="color-picker" value="#0ea5e9" />
+                </div>
+                <input id="newRuleKeywords" type="text" class="input" placeholder="關鍵字（逗號分隔，如：股票, etf, 基金, 銀行, 財報）" />
+                <button id="btnAddRule" class="btn btn-primary btn-sm">＋ 新增規則</button>
+                <div class="muted">提示：系統會依原始資料夾(權重4)、標題(權重3)、網址(權重2)、300字摘要(權重1)自動評分歸類。若要使用 AI 輔助分類，請先在「系統設定」填入 Gemini、OpenAI 或 Claude API Key。</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>關鍵字規則庫</h2>
+              <div class="head-actions">
+                <button id="rulesBtnExportConfig" class="btn btn-outline btn-sm">📤 匯出規則與設定 (.json)</button>
+                <label class="btn btn-outline btn-sm" for="rulesInputImportConfig">
+                  📥 匯入規則與設定 (.json)
+                  <input id="rulesInputImportConfig" type="file" accept=".json,application/json" hidden />
+                </label>
+              </div>
+            </div>
+            <div id="rulesList" class="rules-list"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 3.5: CHROME FOLDER MANAGER & TWO-WAY SYNC -->
+        <section id="view-folders" class="view">
+          <div class="grid-2">
+            <!-- Left: Live Chrome Folder Tree CRUD -->
+            <div class="panel">
+              <div class="panel-head">
+                <h2>瀏覽器書籤資料夾管理（即時同步）</h2>
+                <button id="btnRefreshFolders" class="btn btn-outline btn-sm">🔄 重新整理</button>
+              </div>
+
+              <div class="stack-form" style="margin-bottom:14px">
+                <div class="form-row-inline">
+                  <select id="newFolderParent" class="select"></select>
+                  <input id="newFolderTitle" type="text" class="input" placeholder="輸入新資料夾名稱..." />
+                  <button id="btnCreateFolder" class="btn btn-primary btn-sm">＋ 新增資料夾</button>
+                </div>
+              </div>
+
+              <details class="inline-details">
+                <summary>➕ 直接新增單筆書籤至瀏覽器資料夾</summary>
+                <div class="stack-form" style="margin-top:10px">
+                  <div class="form-grid-2">
+                    <label class="form-field">
+                      <span>目標資料夾</span>
+                      <select id="addBmFolder" class="select"></select>
+                    </label>
+                    <label class="form-field">
+                      <span>分類標籤（選填）</span>
+                      <input id="addBmCategory" type="text" class="input" list="categoryDatalist" placeholder="例：AI 工具" />
+                    </label>
+                  </div>
+                  <div class="form-grid-2">
+                    <label class="form-field">
+                      <span>書籤標題</span>
+                      <input id="addBmTitle" type="text" class="input" placeholder="網站名稱" />
+                    </label>
+                    <label class="form-field">
+                      <span>網址 (URL)</span>
+                      <input id="addBmUrl" type="url" class="input" placeholder="https://example.com" />
+                    </label>
+                  </div>
+                  <button id="btnCreateBookmark" class="btn btn-primary btn-sm" style="align-self:flex-start">＋ 新增並寫入瀏覽器書籤</button>
+                </div>
+              </details>
+
+              <div id="chromeFolderTreeList" class="folder-tree-list"></div>
+            </div>
+
+            <!-- Right: One-Click Reorganize / Write Back to Browser -->
+            <div class="panel">
+              <div class="panel-head">
+                <h2>🚀 將後台結果寫回／重組瀏覽器書籤</h2>
+              </div>
+              <p class="muted" style="margin-top:0;line-height:1.6">
+                可將本機整理完成、或從別台電腦匯入 JSON 調整後的書籤與分類結構，一鍵建立資料夾並寫回這台電腦的 Chrome / Edge 書籤。
+              </p>
+
+              <div class="stack-form">
+                <div class="form-grid-2">
+                  <label class="form-field">
+                    <span>目標上層瀏覽器資料夾</span>
+                    <select id="syncTargetParent" class="select"></select>
+                  </label>
+                  <label class="form-field">
+                    <span>新建母資料夾名稱（留空則直接建在目標下）</span>
+                    <input id="syncNewRootName" type="text" class="input" value="📚 整理後書籤" placeholder="留空表示不包外層資料夾" />
+                  </label>
+                </div>
+
+                <div class="form-grid-2">
+                  <label class="form-field">
+                    <span>寫回書籤範圍</span>
+                    <select id="syncFilterMode" class="select">
+                      <option value="valid">僅有效連結 (VALID)</option>
+                      <option value="all">全部書籤</option>
+                    </select>
+                  </label>
+                  <label class="form-field">
+                    <span>指定分類</span>
+                    <select id="syncCategoryFilter" class="select">
+                      <option value="all">全部分類</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div class="form-grid-2">
+                  <label class="form-field">
+                    <span>資料夾建立依據</span>
+                    <select id="syncGroupBy" class="select">
+                      <option value="category">依後台分類標籤 (category)</option>
+                      <option value="folder">依原始資料夾路徑 (folder_path)</option>
+                    </select>
+                  </label>
+                  <label class="form-field">
+                    <span>寫入模式</span>
+                    <select id="syncActionMode" class="select">
+                      <option value="copy_new">複製建立（安全，不更動原書籤位置）</option>
+                      <option value="move_or_create">移動現有書籤＋自動補建外部匯入書籤</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div id="syncPreviewBox" class="sync-preview-box">預計寫回：0 筆書籤</div>
+
+                <button id="btnRunSyncToChrome" class="btn btn-primary">🚀 立即寫回瀏覽器書籤</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: DEAD LINK CLEANUP ZONE -->
+        <section id="view-cleanup" class="view">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>失效與異常連結清理區</h2>
+                <div class="muted">集中處理 404、無法連線、網域停泊、網域易主、SSL 憑證異常與逾時書籤</div>
+              </div>
+              <div class="head-actions">
+                <button id="cleanupBtnRetryTimeouts" class="btn btn-outline btn-sm">⏱️ 一鍵重試逾時項目</button>
+                <button id="cleanupBtnRecheckSelected" class="btn btn-outline btn-sm">🔄 重測勾選項目</button>
+                <button id="cleanupBtnDeleteDb" class="btn btn-danger-outline btn-sm">🗑️ 從後台移除勾選</button>
+                <button id="cleanupBtnDeleteChrome" class="btn btn-danger btn-sm">🧹 同步從瀏覽器書籤刪除勾選</button>
+              </div>
+            </div>
+
+            <div id="cleanupSubFilters" class="chip-bar">
+              <button class="filter-chip active" data-cleanup-filter="ALL_BAD">全部異常</button>
+              <button class="filter-chip" data-cleanup-filter="DEAD_404">DEAD_404</button>
+              <button class="filter-chip" data-cleanup-filter="DEAD_UNREACHABLE">DEAD_UNREACHABLE</button>
+              <button class="filter-chip" data-cleanup-filter="SOFT_404_PARKED">SOFT_404_PARKED</button>
+              <button class="filter-chip" data-cleanup-filter="DOMAIN_CHANGED">DOMAIN_CHANGED</button>
+              <button class="filter-chip" data-cleanup-filter="SSL_ERROR">SSL_ERROR</button>
+              <button class="filter-chip" data-cleanup-filter="TIMEOUT">TIMEOUT</button>
+              <button class="filter-chip" data-cleanup-filter="BLOCKED_WAF">BLOCKED_WAF</button>
+            </div>
+          </div>
+
+          <div class="panel table-panel">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="col-check"><input id="chkCleanupAll" type="checkbox" /></th>
+                    <th class="col-main">失效書籤 / 網址 / Wayback 快照</th>
+                    <th class="col-folder">來源與資料夾</th>
+                    <th class="col-status">異常狀態</th>
+                    <th class="col-actions">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="cleanupTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: SYSTEM SETTINGS -->
+        <section id="view-settings" class="view">
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>檢測引擎偏好設定</h2>
+              </div>
+              <div class="form-grid-2">
+                <label class="form-field">
+                  <span>並發請求數（建議 3～5，上限 10）</span>
+                  <input id="setConcurrency" type="number" min="1" max="10" class="input" value="4" />
+                </label>
+                <label class="form-field">
+                  <span>逾時 Timeout 秒數（預設 8 秒）</span>
+                  <input id="setTimeout" type="number" min="3" max="30" class="input" value="8" />
+                </label>
+              </div>
+
+              <div class="settings-toggles">
+                <label class="toggle-row">
+                  <input id="setAutoClassify" type="checkbox" checked />
+                  <div>
+                    <strong>檢測完成自動套用分類規則</strong>
+                    <div class="muted">即時依關鍵字規則庫為書籤歸類</div>
+                  </div>
+                </label>
+                <label class="toggle-row">
+                  <input id="setMapFolder" type="checkbox" checked />
+                  <div>
+                    <strong>原始資料夾映射為初始分類</strong>
+                    <div class="muted">無關鍵字命中時，以原始資料夾名稱作為初始分類</div>
+                  </div>
+                </label>
+                <label class="toggle-row">
+                  <input id="setWayback" type="checkbox" checked />
+                  <div>
+                    <strong>失效網址自動查詢 Wayback Machine 快照</strong>
+                    <div class="muted">針對 DEAD_404 / DEAD_UNREACHABLE 記錄歷史存檔網址</div>
+                  </div>
+                </label>
+                <label class="toggle-row">
+                  <input id="setWaybackSummary" type="checkbox" checked />
+                  <div>
+                    <strong>同步擷取 Wayback 歷史快照前 300 字摘要</strong>
+                    <div class="muted">讓已失效網站仍保留文字摘要供知識庫歸檔</div>
+                  </div>
+                </label>
+                <label class="toggle-row">
+                  <input id="setWafTab" type="checkbox" checked />
+                  <div>
+                    <strong>403 / 429 / 503 啟用背景分頁補抓 (Tab Render)</strong>
+                    <div class="muted">自動於背景分頁開啟受 WAF 保護的網站擷取真實內容</div>
+                  </div>
+                </label>
+                <label class="toggle-row">
+                  <input id="setTimeoutRetry" type="checkbox" checked />
+                  <div>
+                    <strong>逾時自動排入低優先級重試佇列</strong>
+                    <div class="muted">首次逾時先自動重試一次再判死</div>
+                  </div>
+                </label>
+                <label class="toggle-row">
+                  <input id="setDedup" type="checkbox" />
+                  <div>
+                    <strong>匯入時自動去除重複網址</strong>
+                    <div class="muted">略過相同 URL 的重複書籤</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>AI 輔助分類設定（選配功能）</h2>
+              </div>
+              <p class="muted" style="margin-top:0;line-height:1.6">
+                若填入您自己的 Gemini、OpenAI 或 Claude API Key（僅儲存於本機瀏覽器 `chrome.storage.local`，不會傳送至任何第三方中繼伺服器），即可在「分類標籤管理」一鍵將「有效且未分類」的前 300 字摘要批次交由 LLM 自動判斷用途與標籤。
+              </p>
+              <div class="stack-form">
+                <label class="form-field">
+                  <span>AI 供應商</span>
+                  <select id="setAiProvider" class="select">
+                    <option value="none">不啟用（僅使用本機規則引擎）</option>
+                    <option value="gemini">Google Gemini API</option>
+                    <option value="openai">OpenAI API</option>
+                    <option value="claude">Anthropic Claude API</option>
+                  </select>
+                </label>
+                <label class="form-field">
+                  <span>模型名稱（預設為各家最新輕量便宜模型，亦可自行輸入）</span>
+                  <input id="setAiModel" type="text" class="input" list="aiModelDatalist" placeholder="gemini-3.5-flash-lite / gpt-6-luna / claude-haiku-5-5" />
+                  <datalist id="aiModelDatalist">
+                    <option value="gemini-3.5-flash-lite" label="Gemini 3.5 Flash-Lite（輕量最省）"></option>
+                    <option value="gemini-3.1-flash-lite" label="Gemini 3.1 Flash-Lite"></option>
+                    <option value="gemini-3.6-flash" label="Gemini 3.6 Flash"></option>
+                    <option value="gemini-3.8-flash" label="Gemini 3.8 Flash"></option>
+                    <option value="gpt-6-luna" label="GPT-6 Luna（超輕量便宜）"></option>
+                    <option value="gpt-6.1-terra" label="GPT-6.1 Terra"></option>
+                    <option value="gpt-6.2-sol" label="GPT-6.2 Sol"></option>
+                    <option value="claude-haiku-5-5" label="Claude Haiku 5.5（輕量最省）"></option>
+                    <option value="claude-sonnet-5-5" label="Claude Sonnet 5.5"></option>
+                  </datalist>
+                </label>
+                <label class="form-field">
+                  <span>API Key（選填，僅儲存於本機）</span>
+                  <input id="setAiApiKey" type="password" class="input" placeholder="輸入您的 API Key..." />
+                </label>
+              </div>
+
+              <div class="settings-footer">
+                <button id="btnSaveSettings" class="btn btn-primary">💾 儲存所有設定</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>個人化設定與規則 JSON 備份 / 還原</h2>
+                <div class="muted">完整匯出或匯入檢測參數、並發數、Timeout、AI 模型偏好、表格排序/分頁偏好與所有自訂分類規則</div>
+              </div>
+            </div>
+            <div class="config-io-bar">
+              <label class="checkbox-inline">
+                <input id="chkExportIncludeApiKey" type="checkbox" />
+                <span>匯出時包含 AI API Key（預設不匯出以策安全；匯入不含 Key 的檔案時會自動保留本機原金鑰）</span>
+              </label>
+              <div class="head-actions">
+                <button id="btnExportConfigJson" class="btn btn-outline btn-sm">📤 匯出設定檔 (.json)</button>
+                <label class="btn btn-primary btn-sm" for="inputImportConfigJson">
+                  📥 匯入設定檔 (.json)
+                  <input id="inputImportConfigJson" type="file" accept=".json,application/json" hidden />
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Export & Import Report Modal -->
+  <div id="exportModalBackdrop" class="modal-backdrop hidden"></div>
+  <div id="exportModal" class="modal hidden" role="dialog" aria-label="匯出與匯入報表">
+    <div class="modal-head">
+      <h3>📤 匯出 / 📥 匯入書籤報表（CSV / JSON / MD / HTML）</h3>
+      <button id="btnCloseExportModal" class="btn-icon">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid-2">
+        <label class="form-field">
+          <span>匯出篩選條件</span>
+          <select id="expFilterMode" class="select">
+            <option value="all">全部書籤</option>
+            <option value="valid">僅有效網站 (VALID)</option>
+            <option value="invalid">僅失效 / 異常連結</option>
+          </select>
+        </label>
+        <label class="form-field">
+          <span>指定分類</span>
+          <select id="expCategoryFilter" class="select">
+            <option value="all">全部分類</option>
+          </select>
+        </label>
+      </div>
+      <label class="form-field" style="margin-top:12px">
+        <span>Markdown / HTML 分層依據</span>
+        <select id="expGroupBy" class="select">
+          <option value="category">依網站分類分層（## 🏷️ 分類：...）</option>
+          <option value="folder">依原始資料夾分層（## 📁 ...）</option>
+        </select>
+      </label>
+
+      <label class="checkbox-inline" style="margin-top:12px">
+        <input id="expIncludeWorkspaceConfig" type="checkbox" checked />
+        <span>匯出 JSON 時一併包含系統設定與分類規則（方便到別台電腦一鍵還原與修改）</span>
+      </label>
+
+      <div class="export-grid">
+        <button class="export-tile" data-export-format="csv">
+          <strong>📊 CSV (.csv) — Excel 編輯推薦</strong>
+          <span>UTF-8 BOM 格式，用 Excel / Sheets 修改分類與標題後可再匯回</span>
+        </button>
+        <button class="export-tile" data-export-format="json">
+          <strong>📦 JSON (.json) — 程式 / 跨機備份</strong>
+          <span>完整欄位、摘要、分類標籤與規則設定，支援編輯後匯回</span>
+        </button>
+        <button class="export-tile" data-export-format="markdown">
+          <strong>📝 Markdown (.md)</strong>
+          <span>含統計摘要與 300 字引述，適合 Notion / Obsidian</span>
+        </button>
+        <button class="export-tile" data-export-format="html">
+          <strong>🔖 Chrome 書籤 (.html)</strong>
+          <span>標準 Netscape 書籤檔，可直接匯回瀏覽器</span>
+        </button>
+      </div>
+
+      <div class="modal-import-section">
+        <div class="modal-import-head">
+          <strong>📥 匯回外部編輯後的 CSV / JSON 檔案</strong>
+          <select id="modalImportMergeMode" class="select select-sm">
+            <option value="merge_update">合併更新現有欄位（保留原書籤連結與檢測紀錄）</option>
+            <option value="replace">覆蓋目前全部資料庫</option>
+            <option value="append">附加為新書籤項目</option>
+          </select>
+        </div>
+        <div class="muted" style="margin-bottom:8px">
+          支援直接匯入用 Excel 編輯好的 <code>.csv</code> 或編輯後的 <code>.json</code>（依 ID / 原始網址自動比對更新分類、網站名稱、資料夾、標籤與備註）
+        </div>
+        <label class="btn btn-primary btn-sm" for="modalDataFileInput">
+          📥 選擇 CSV 或 JSON 檔案匯入
+          <input id="modalDataFileInput" type="file" accept=".csv,.json,text/csv,application/json" hidden />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-over Record Detail Editor Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="recordDrawer" class="drawer hidden" aria-label="編輯書籤">
+    <div class="drawer-head">
+      <h3>編輯書籤詳細資料</h3>
+      <button id="btnCloseDrawer" class="btn-icon">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="detail-meta-box">
+        <div class="detail-row"><span>檢測狀態</span><strong id="edStatusBadge">-</strong></div>
+        <div class="detail-row"><span>HTTP 狀態碼</span><span id="edHttpStatus">-</span></div>
+        <div class="detail-row"><span>網頁標題 (page_title)</span><span id="edPageTitle">-</span></div>
+        <div class="detail-row"><span>來源</span><span id="edSource">-</span></div>
+        <div class="detail-row"><span>檢測時間</span><span id="edCheckedAt">-</span></div>
+        <div class="detail-row"><span>原始網址</span><a id="edOrigUrl" href="#" target="_blank" rel="noopener"></a></div>
+        <div id="edFinalUrlRow" class="detail-row hidden"><span>最終網址</span><a id="edFinalUrl" href="#" target="_blank" rel="noopener"></a></div>
+        <div id="edWaybackRow" class="detail-row hidden"><span>歷史快照</span><a id="edWaybackUrl" href="#" target="_blank" rel="noopener">Wayback Machine 存檔</a></div>
+      </div>
+
+      <div class="summary-box">
+        <label>前 300 字精華摘要</label>
+        <div id="edSummary" class="summary-content">（無摘要內容）</div>
+      </div>
+
+      <form id="editForm" class="drawer-form">
+        <input id="edId" type="hidden" />
+        <label class="form-field">
+          <span>書籤標題</span>
+          <input id="edTitle" type="text" class="input" required />
+        </label>
+        <label class="form-field">
+          <span>書籤網址 (URL)</span>
+          <input id="edUrl" type="url" class="input" required />
+        </label>
+        <label class="form-field">
+          <span>原始資料夾路徑</span>
+          <input id="edFolder" type="text" class="input" />
+        </label>
+        <div class="form-field">
+          <span>移動至瀏覽器資料夾（即時同步）</span>
+          <div class="form-row-inline">
+            <select id="edMoveFolderSelect" class="select"></select>
+            <button type="button" id="btnDrawerMoveFolder" class="btn btn-secondary btn-sm">📁 立即移動</button>
+          </div>
+        </div>
+        <label class="form-field">
+          <span>網站分類</span>
+          <input id="edCategory" type="text" class="input" list="categoryDatalist" />
+          <datalist id="categoryDatalist"></datalist>
+        </label>
+        <label class="form-field">
+          <span>標籤（以逗號分隔）</span>
+          <input id="edTags" type="text" class="input" placeholder="例：渲染機制, 效能優化, 常用" />
+        </label>
+        <label class="form-field">
+          <span>備註</span>
+          <textarea id="edNotes" rows="3" class="textarea" placeholder="輸入備註或替代資源說明..."></textarea>
+        </label>
+        <label id="edSyncChromeRow" class="checkbox-inline">
+          <input id="edSyncChrome" type="checkbox" checked />
+          <span>儲存時同步更新瀏覽器內對應書籤的標題與網址</span>
+        </label>
+      </form>
+    </div>
+    <div class="drawer-footer">
+      <button id="btnDrawerRecheck" class="btn btn-outline btn-sm">🔄 重新檢測</button>
+      <button id="btnDrawerDelete" class="btn btn-danger-outline btn-sm">🗑️ 刪除</button>
+      <button id="btnDrawerSave" class="btn btn-primary btn-sm">💾 儲存變更</button>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="dashboard/dashboard.js"></script>
+</body>
+</html>

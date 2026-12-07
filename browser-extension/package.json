@@ -1,0 +1,14 @@
+{
+  "name": "bookmark-audit-studio",
+  "version": "1.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "Standalone Manifest V3 Bookmark Audit Studio — Full-Screen Workspace for URL Health Audit, Content Summarization & Knowledge Catalog Organizer",
+  "scripts": {
+    "dev": "node scripts/build-dist.mjs --watch",
+    "build": "node scripts/build-dist.mjs",
+    "pack": "node scripts/build-dist.mjs --pack",
+    "test": "node tests/test-suite.mjs"
+  }
+}

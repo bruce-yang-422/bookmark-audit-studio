@@ -1,0 +1,35 @@
+# Personal bookmark exports & local test files (privacy protection)
+bookmarks_*.html
+bookmarks-cleaned-*.html
+bookmark-report-*.md
+bookmark-report-*.json
+bookmark-workspace-backup-*.json
+bookmark-manager-config-*.json
+bookmark-audit-studio-config-*.json
+bookmark-audit-*.csv
+bookmark-report-*.csv
+
+# Explicit files
+bookmark-report-all-2026-12-07T16-44-01.md
+bookmark-workspace-backup-2026-12-07T19-20-33.json
+bookmarks_2026_12_8.html
+
+# CLI test output & packaged release archives
+browser-extension/tests/output/
+browser-extension/releases/
+
+# Dependencies & logs
+node_modules/
+npm-debug.log*
+*.log
+
+# Environment & local secrets
+.env
+.env.*
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo

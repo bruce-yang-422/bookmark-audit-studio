@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="wfTitleEn wfDescEn">
+  <title id="wfTitleEn">Bookmark Audit Studio — 4-Step Local Workflow</title>
+  <desc id="wfDescEn">4:1 workflow banner: 1. Multi-Source Import → 2. 8-State Concurrent Audit → 3. 300-Char Summary &amp; Rule/AI Tagging → 4. Live Folder Sync &amp; Multi-Format Export.</desc>
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="50%" stop-color="#111C3A"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+
+    <radialGradient id="g1" cx="15%" cy="20%" r="35%">
+      <stop offset="0%" stop-color="#4F6BF6" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#4F6BF6" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="g2" cx="85%" cy="85%" r="35%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#FFFFFF" fill-opacity="0.07"/>
+    </pattern>
+
+    <linearGradient id="arrowGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4F6BF6"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#020617" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1280" height="320" rx="18" fill="url(#bg)"/>
+  <rect width="1280" height="320" rx="18" fill="url(#dots)"/>
+  <rect width="1280" height="320" rx="18" fill="url(#g1)"/>
+  <rect width="1280" height="320" rx="18" fill="url(#g2)"/>
+  <rect x="1" y="1" width="1278" height="318" rx="17" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5"/>
+
+  <!-- Eyebrow Header -->
+  <text x="44" y="42" fill="#93C5FD" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13" font-weight="700" letter-spacing="1.6">
+    END-TO-END LOCAL WORKFLOW  ·  4-STAGE AUDIT PIPELINE
+  </text>
+  <text x="1236" y="42" text-anchor="end" fill="#64748B" font-family="'Segoe UI', sans-serif" font-size="12.5" font-weight="600">
+    IndexedDB Storage · Zero External Server
+  </text>
+  <line x1="44" y1="56" x2="1236" y2="56" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1"/>
+
+  <!-- STEP 1 -->
+  <g transform="translate(44, 78)" filter="url(#shadow)">
+    <rect width="268" height="206" rx="14" fill="#0F172A" fill-opacity="0.82" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1.2"/>
+    <rect x="18" y="18" width="52" height="22" rx="6" fill="#0284C7" fill-opacity="0.25"/>
+    <text x="44" y="33" text-anchor="middle" fill="#7DD3FC" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">STEP 1</text>
+
+    <g transform="translate(216, 16)" stroke="#38BDF8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 10V6a2 2 0 0 1 2-2h6l2 2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>
+      <path d="M15 11v7m-3-3 3 3 3-3"/>
+    </g>
+
+    <text x="18" y="72" fill="#FFFFFF" font-family="'Segoe UI', sans-serif" font-size="18.5" font-weight="800">Multi-Source Import</text>
+    <text x="18" y="96" fill="#94A3B8" font-family="'Segoe UI', sans-serif" font-size="12">Preserves nested folders &amp; titles</text>
+
+    <g transform="translate(18, 116)">
+      <rect width="232" height="22" rx="5" fill="#1E293B"/>
+      <text x="10" y="15" fill="#E2E8F0" font-family="'Segoe UI', sans-serif" font-size="11.5">• Live Chrome / Edge Bookmarks API</text>
+      <rect y="27" width="232" height="22" rx="5" fill="#1E293B"/>
+      <text x="10" y="42" fill="#E2E8F0" font-family="'Segoe UI', sans-serif" font-size="11.5">• Exported bookmarks*.html files</text>
+      <rect y="54" width="232" height="22" rx="5" fill="#1E293B"/>
+      <text x="10" y="69" fill="#E2E8F0" font-family="'Segoe UI', sans-serif" font-size="11.5">• CSV / JSON round-trip editing</text>
+    </g>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <g transform="translate(318, 174)">
+    <line x1="0" y1="6" x2="22" y2="6" stroke="url(#arrowGrad)" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M17 1l6 5-6 5" fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- STEP 2 -->
+  <g transform="translate(348, 78)" filter="url(#shadow)">
+    <rect width="268" height="206" rx="14" fill="#0F172A" fill-opacity="0.82" stroke="#4F6BF6" stroke-opacity="0.45" stroke-width="1.2"/>
+    <rect x="18" y="18" width="52" height="22" rx="6" fill="#4F6BF6" fill-opacity="0.28"/>
+    <text x="44" y="33" text-anchor="middle" fill="#A5B4FC" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">STEP 2</text>
+
+    <g transform="translate(216, 16)" stroke="#818CF8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="15" cy="13" r="9"/>
+      <path d="M11 13l2.5 2.5L19 10"/>
+      <path d="M22 20l4 4"/>
+    </g>
+
+    <text x="18" y="72" fill="#FFFFFF" font-family="'Segoe UI', sans-serif" font-size="18.5" font-weight="800">8-State Health Audit</text>
+    <text x="18" y="96" fill="#94A3B8" font-family="'Segoe UI', sans-serif" font-size="12">First 50KB stream · Checkpointed</text>
+
+    <g transform="translate(18, 116)">
+      <rect width="112" height="22" rx="5" fill="#16A34A" fill-opacity="0.18"/>
+      <text x="10" y="15" fill="#86EFAC" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">VALID 200</text>
+      <rect x="120" width="112" height="22" rx="5" fill="#DC2626" fill-opacity="0.18"/>
+      <text x="130" y="15" fill="#FCA5A5" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">404 / DEAD</text>
+
+      <rect y="27" width="112" height="22" rx="5" fill="#7C3AED" fill-opacity="0.22"/>
+      <text x="10" y="42" fill="#DDD6FE" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">PARKED</text>
+      <rect x="120" y="27" width="112" height="22" rx="5" fill="#EA580C" fill-opacity="0.2"/>
+      <text x="130" y="42" fill="#FDBA74" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">CHANGED</text>
+
+      <rect y="54" width="232" height="22" rx="5" fill="#1E293B"/>
+      <text x="10" y="69" fill="#93C5FD" font-family="'Segoe UI', sans-serif" font-size="11.5">• WAF Tab Render + Wayback Fallback</text>
+    </g>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <g transform="translate(622, 174)">
+    <line x1="0" y1="6" x2="22" y2="6" stroke="url(#arrowGrad)" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M17 1l6 5-6 5" fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- STEP 3 -->
+  <g transform="translate(652, 78)" filter="url(#shadow)">
+    <rect width="268" height="206" rx="14" fill="#0F172A" fill-opacity="0.82" stroke="#A78BFA" stroke-opacity="0.4" stroke-width="1.2"/>
+    <rect x="18" y="18" width="52" height="22" rx="6" fill="#7C3AED" fill-opacity="0.28"/>
+    <text x="44" y="33" text-anchor="middle" fill="#DDD6FE" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">STEP 3</text>
+
+    <g transform="translate(216, 16)" stroke="#C084FC" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 12V5a1 1 0 0 1 1-1h7l12 12-7 7L5 12z"/>
+      <circle cx="9.5" cy="9.5" r="1.5" fill="#C084FC"/>
+    </g>
+
+    <text x="18" y="72" fill="#FFFFFF" font-family="'Segoe UI', sans-serif" font-size="18.5" font-weight="800">Summarize &amp; Classify</text>
+    <text x="18" y="96" fill="#94A3B8" font-family="'Segoe UI', sans-serif" font-size="12">Clean 300-char gist · Rule + AI</text>
+
+    <g transform="translate(18, 116)">
+      <rect width="232" height="22" rx="5" fill="#1E293B"/>
+      <text x="10" y="15" fill="#E2E8F0" font-family="'Segoe UI', sans-serif" font-size="11.5">• Title + Meta + Main text (300 chars)</text>
+      <rect y="27" width="232" height="22" rx="5" fill="#1E293B"/>
+      <text x="10" y="42" fill="#E2E8F0" font-family="'Segoe UI', sans-serif" font-size="11.5">• Custom keyword rules + folder map</text>
+      <rect y="54" width="232" height="22" rx="5" fill="#1E293B"/>
+      <text x="10" y="69" fill="#DDD6FE" font-family="'Segoe UI', sans-serif" font-size="11.5">• Optional AI: Gemini / OpenAI / Claude</text>
+    </g>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <g transform="translate(926, 174)">
+    <line x1="0" y1="6" x2="22" y2="6" stroke="url(#arrowGrad)" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M17 1l6 5-6 5" fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- STEP 4 -->
+  <g transform="translate(956, 78)" filter="url(#shadow)">
+    <rect width="280" height="206" rx="14" fill="#0F172A" fill-opacity="0.82" stroke="#34D399" stroke-opacity="0.4" stroke-width="1.2"/>
+    <rect x="18" y="18" width="52" height="22" rx="6" fill="#059669" fill-opacity="0.28"/>
+    <text x="44" y="33" text-anchor="middle" fill="#6EE7B7" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">STEP 4</text>
+
+    <g transform="translate(228, 16)" stroke="#34D399" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 17v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4"/>
+      <path d="M15 4v12m-4-8 4-4 4 4"/>
+    </g>
+
+    <text x="18" y="72" fill="#FFFFFF" font-family="'Segoe UI', sans-serif" font-size="18.5" font-weight="800">Sync &amp; Export</text>
+    <text x="18" y="96" fill="#94A3B8" font-family="'Segoe UI', sans-serif" font-size="12">Live browser folders &amp; clean backups</text>
+
+    <g transform="translate(18, 116)">
+      <rect width="244" height="22" rx="5" fill="#1E293B"/>
+      <text x="10" y="15" fill="#E2E8F0" font-family="'Segoe UI', sans-serif" font-size="11.5">• Create, move &amp; reorganize live folders</text>
+      <rect y="27" width="244" height="22" rx="5" fill="#1E293B"/>
+      <text x="10" y="42" fill="#E2E8F0" font-family="'Segoe UI', sans-serif" font-size="11.5">• One-click dead-link cleanup sync</text>
+      <g transform="translate(0, 54)">
+        <rect width="56" height="22" rx="5" fill="#059669" fill-opacity="0.22" stroke="#34D399" stroke-opacity="0.35"/>
+        <text x="28" y="15" text-anchor="middle" fill="#6EE7B7" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">CSV</text>
+
+        <rect x="62" width="58" height="22" rx="5" fill="#2563EB" fill-opacity="0.22" stroke="#60A5FA" stroke-opacity="0.35"/>
+        <text x="91" y="15" text-anchor="middle" fill="#93C5FD" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">JSON</text>
+
+        <rect x="126" width="54" height="22" rx="5" fill="#7C3AED" fill-opacity="0.22" stroke="#C084FC" stroke-opacity="0.35"/>
+        <text x="153" y="15" text-anchor="middle" fill="#DDD6FE" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">MD</text>
+
+        <rect x="186" width="58" height="22" rx="5" fill="#0284C7" fill-opacity="0.22" stroke="#38BDF8" stroke-opacity="0.35"/>
+        <text x="215" y="15" text-anchor="middle" fill="#7DD3FC" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">HTML</text>
+      </g>
+    </g>
+  </g>
+</svg>
