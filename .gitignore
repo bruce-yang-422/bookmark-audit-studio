@@ -16,7 +16,8 @@ bookmarks_2026_12_8.html
 
 # CLI test output & packaged release archives
 browser-extension/tests/output/
-browser-extension/releases/
+/browser-extension/releases/*
+!/browser-extension/releases/.gitkeep
 
 # Dependencies & logs
 node_modules/
