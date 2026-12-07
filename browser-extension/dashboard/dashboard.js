@@ -225,7 +225,7 @@ function renderChromeAndKpis() {
   $('kpiValid').textContent = valid;
   $('kpiValidRate').textContent = `存活率 ${validRate}%`;
   $('kpiInvalid').textContent = invalidOnly;
-  $('kpiUnknownSub').textContent = `WAF 待確認：${unknown} 筆`;
+  $('kpiUnknownSub').textContent = `防護阻擋待確認：${unknown} 筆`;
   $('kpiClassified').textContent = `${classifiedRate}%`;
   $('kpiClassifiedSub').textContent = `已分類 ${s.classified || 0} / 未分類 ${s.unclassified || 0}`;
 
@@ -437,7 +437,7 @@ function renderDataGrid() {
             ${tagsHtml}
           </td>
           <td class="col-status">
-            <span class="status-pill" style="background:${meta.color}1a;color:${meta.color}">${meta.badge} ${escapeHtml(rec.check_result)}</span>
+            <span class="status-pill" style="background:${meta.color}1a;color:${meta.color}" title="${escapeHtml(meta.hint)} (${escapeHtml(rec.check_result)})">${meta.badge} ${escapeHtml(meta.label)}</span>
             <div class="muted" style="margin-top:3px">HTTP ${rec.http_status || 0}</div>
           </td>
           <td class="col-time"><span class="muted">${escapeHtml(timeStr)}</span></td>
@@ -622,8 +622,8 @@ function renderTaskCenter() {
     const barPct = total > 0 ? Math.round((count / total) * 100) : 0;
     const meta = CHECK_RESULT_META[key];
     return `
-      <div class="bar-row" data-jump-status="${key}">
-        <div class="bar-label">${meta.badge} ${key}</div>
+      <div class="bar-row" data-jump-status="${key}" title="${escapeHtml(meta.hint)} (${key})">
+        <div class="bar-label">${meta.badge} ${escapeHtml(meta.label)}</div>
         <div class="bar-track"><div class="bar-fill" style="width:${barPct}%;background:${meta.color}"></div></div>
         <div class="bar-val">${count}</div>
       </div>
@@ -1006,8 +1006,8 @@ function renderCleanupTable() {
             <div class="muted" style="margin-top:2px">📁 ${escapeHtml(rec.folder_path)}</div>
           </td>
           <td class="col-status">
-            <span class="status-pill" style="background:${meta.color}1a;color:${meta.color}">${meta.badge} ${escapeHtml(rec.check_result)}</span>
-            <div class="muted" style="margin-top:3px">HTTP ${rec.http_status || 0}</div>
+            <span class="status-pill" style="background:${meta.color}1a;color:${meta.color}" title="${escapeHtml(meta.hint)} (${escapeHtml(rec.check_result)})">${meta.badge} ${escapeHtml(meta.label)}</span>
+            <div class="muted" style="margin-top:3px">${escapeHtml(meta.hint)}</div>
           </td>
           <td class="col-actions">
             <div class="row-actions">
@@ -1262,7 +1262,7 @@ function openDrawer(id) {
   const meta = CHECK_RESULT_META[rec.check_result] || CHECK_RESULT_META.UNCHECKED;
 
   $('edId').value = rec.id;
-  $('edStatusBadge').textContent = `${meta.badge} ${rec.check_result}`;
+  $('edStatusBadge').textContent = `${meta.badge} ${meta.label}（${meta.hint}）`;
   $('edStatusBadge').style.color = meta.color;
   $('edHttpStatus').textContent = `HTTP ${rec.http_status || 0}`;
   $('edPageTitle').textContent = rec.page_title || '（無）';

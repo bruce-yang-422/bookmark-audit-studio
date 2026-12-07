@@ -96,14 +96,14 @@
           <div id="kpiCheckedSub" class="kpi-sub">已檢測 0 筆</div>
         </div>
         <div class="kpi-card kpi-valid">
-          <div class="kpi-label">有效網址 (VALID)</div>
+          <div class="kpi-label">正常有效網站</div>
           <div id="kpiValid" class="kpi-num">0</div>
           <div id="kpiValidRate" class="kpi-sub">存活率 0%</div>
         </div>
         <div class="kpi-card kpi-invalid">
           <div class="kpi-label">失效 / 異常數</div>
           <div id="kpiInvalid" class="kpi-num">0</div>
-          <div id="kpiUnknownSub" class="kpi-sub">WAF 待確認：0 筆</div>
+          <div id="kpiUnknownSub" class="kpi-sub">防護阻擋待確認：0 筆</div>
         </div>
         <div class="kpi-card kpi-cat">
           <div class="kpi-label">已分類 / 未分類比例</div>
@@ -139,16 +139,16 @@
               <input id="filterSearch" type="search" class="input search-input" placeholder="🔍 即時搜尋標題、網址、300 字摘要、資料夾、標籤或備註..." />
               <select id="filterStatus" class="select">
                 <option value="all">全部狀態</option>
-                <option value="VALID">✅ VALID (有效)</option>
+                <option value="VALID">✅ 正常有效</option>
                 <option value="INVALID_ONLY">❌ 全部失效 / 異常</option>
                 <option value="UNCHECKED">⏳ 尚未檢測</option>
-                <option value="DEAD_404">DEAD_404</option>
-                <option value="DEAD_UNREACHABLE">DEAD_UNREACHABLE</option>
-                <option value="TIMEOUT">TIMEOUT</option>
-                <option value="SSL_ERROR">SSL_ERROR</option>
-                <option value="SOFT_404_PARKED">SOFT_404_PARKED</option>
-                <option value="DOMAIN_CHANGED">DOMAIN_CHANGED</option>
-                <option value="BLOCKED_WAF">BLOCKED_WAF</option>
+                <option value="DEAD_404">❌ 頁面不存在 (404)</option>
+                <option value="DEAD_UNREACHABLE">❌ 無法連線</option>
+                <option value="TIMEOUT">⏱️ 連線逾時</option>
+                <option value="SSL_ERROR">🔒 安全憑證異常</option>
+                <option value="SOFT_404_PARKED">🅿️ 網域停泊／待售</option>
+                <option value="DOMAIN_CHANGED">⚠️ 網站已易主／轉址</option>
+                <option value="BLOCKED_WAF">🛡️ 防護阻擋（待確認）</option>
               </select>
               <select id="filterCategory" class="select">
                 <option value="all">全部分類</option>
@@ -449,13 +449,13 @@
 
             <div id="cleanupSubFilters" class="chip-bar">
               <button class="filter-chip active" data-cleanup-filter="ALL_BAD">全部異常</button>
-              <button class="filter-chip" data-cleanup-filter="DEAD_404">DEAD_404</button>
-              <button class="filter-chip" data-cleanup-filter="DEAD_UNREACHABLE">DEAD_UNREACHABLE</button>
-              <button class="filter-chip" data-cleanup-filter="SOFT_404_PARKED">SOFT_404_PARKED</button>
-              <button class="filter-chip" data-cleanup-filter="DOMAIN_CHANGED">DOMAIN_CHANGED</button>
-              <button class="filter-chip" data-cleanup-filter="SSL_ERROR">SSL_ERROR</button>
-              <button class="filter-chip" data-cleanup-filter="TIMEOUT">TIMEOUT</button>
-              <button class="filter-chip" data-cleanup-filter="BLOCKED_WAF">BLOCKED_WAF</button>
+              <button class="filter-chip" data-cleanup-filter="DEAD_404" title="網頁已移除或網址失效（HTTP 404 / 410）">❌ 頁面不存在</button>
+              <button class="filter-chip" data-cleanup-filter="DEAD_UNREACHABLE" title="網域已過期、伺服器關閉或 DNS 無法解析">❌ 無法連線</button>
+              <button class="filter-chip" data-cleanup-filter="SOFT_404_PARKED" title="網頁變為網域出售、停泊廣告或假性 404">🅿️ 網域停泊／待售</button>
+              <button class="filter-chip" data-cleanup-filter="DOMAIN_CHANGED" title="原服務已關閉並跳轉他站，或網域疑似易主">⚠️ 網站已易主／轉址</button>
+              <button class="filter-chip" data-cleanup-filter="SSL_ERROR" title="HTTPS 加密憑證過期或無效，建議人工確認">🔒 安全憑證異常</button>
+              <button class="filter-chip" data-cleanup-filter="TIMEOUT" title="超過等待時間無回應，可稍後重試">⏱️ 連線逾時</button>
+              <button class="filter-chip" data-cleanup-filter="BLOCKED_WAF" title="網站啟用防機器人驗證，建議直接點擊確認">🛡️ 防護阻擋（待確認）</button>
             </div>
           </div>
 

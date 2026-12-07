@@ -36,16 +36,16 @@
   - **CSV / JSON 報表雙向編輯與跨電腦還原**：支援匯出 UTF-8 BOM **CSV (`.csv`)** 與 **JSON (`.json`)**，可直接在 Excel、Google Sheets 或 VS Code 批次修改分類、網站名稱、資料夾、標籤與備註，再透過「合併更新現有欄位」、「覆蓋資料庫」或「附加資料」模式匯回套用。
 - **細粒度 8 類狀態分流**：
 
-| 狀態代碼 (`check_result`) | 判定特徵 | 有效性 (`is_valid`) | 後台處理方式 |
-| :--- | :--- | :---: | :--- |
-| `VALID` | HTTP 2xx（含登入驗證頁與同網域多語系網站） | `true` | 保留於有效庫，擷取前 300 字摘要並自動歸類 |
-| `DEAD_404` | HTTP `404` / `410` | `false` | 歸入「失效清理區」，自動查詢 Wayback Machine 快照 |
-| `DEAD_UNREACHABLE` | DNS 解析失敗、連線被拒等網路錯誤 | `false` | 歸入「失效清理區」，自動查詢 Wayback Machine 快照 |
-| `TIMEOUT` | 超過設定逾時時間（預設 8 秒） | `false` | 支援低優先級自動重試與一鍵「針對逾時項目重試」 |
-| `SSL_ERROR` | HTTPS 憑證過期或無效 | `false` | 標記憑證異常警告供人工檢視 |
-| `SOFT_404_PARKED` | 網域出售／停泊頁（含 HugeDomains、Sedo、`ww38.*`）或假性 404 | `false` | 透過中英文關鍵字與網域規則過濾誤判 |
-| `DOMAIN_CHANGED` | 跨網域跳轉無關站點（如無名小站轉址）或博弈劫持頁 | `false` | 提醒確認網域是否已易主或關站 |
-| `BLOCKED_WAF` | HTTP `403` / `429` / `499` / `503` 或中英文 Cloudflare 驗證頁 | `unknown` | 轉入背景分頁補抓模式（Tab Render）讀取真實畫面 |
+| 狀態中文名詞 | 狀態代碼 (`check_result`) | 判定特徵 | 有效性 (`is_valid`) | 後台處理方式 |
+| :--- | :--- | :--- | :---: | :--- |
+| **正常有效** | `VALID` | HTTP 2xx（含登入驗證頁與同網域多語系網站） | `true` | 保留於有效庫，擷取前 300 字摘要並自動歸類 |
+| **頁面不存在** | `DEAD_404` | HTTP `404` / `410` | `false` | 歸入「失效清理區」，自動查詢 Wayback Machine 快照 |
+| **無法連線** | `DEAD_UNREACHABLE` | DNS 解析失敗、連線被拒等網路錯誤 | `false` | 歸入「失效清理區」，自動查詢 Wayback Machine 快照 |
+| **連線逾時** | `TIMEOUT` | 超過設定逾時時間（預設 8 秒） | `false` | 支援低優先級自動重試與一鍵「針對逾時項目重試」 |
+| **安全憑證異常** | `SSL_ERROR` | HTTPS 憑證過期或無效 | `false` | 標記憑證異常警告供人工檢視 |
+| **網域停泊／待售** | `SOFT_404_PARKED` | 網域出售／停泊頁（含 HugeDomains、Sedo、`ww38.*`）或假性 404 | `false` | 透過中英文關鍵字與網域規則過濾誤判 |
+| **網站已易主／轉址** | `DOMAIN_CHANGED` | 跨網域跳轉無關站點（如無名小站轉址）或博弈劫持頁 | `false` | 提醒確認網域是否已易主或關站 |
+| **防護阻擋（待確認）** | `BLOCKED_WAF` | HTTP `403` / `429` / `499` / `503` 或中英文 Cloudflare 驗證頁 | `unknown` | 轉入背景分頁補抓模式（Tab Render）讀取真實畫面 |
 
 - **前 300 字加權精華摘要**：解析前自動剝離 `<script>`、`<style>` 與行內事件屬性（完全符合 MV3 CSP），依權重結合 `<title>`、`<meta description>`／`og:description` 與正文，並自動處理 UTF-8／Big5／GBK 編碼。
 - **內建分類引擎與選配 AI 輔助**：支援自訂關鍵字規則庫與原始資料夾映射；於系統設定頁預留選填的 **Gemini (`gemini-3.5-flash-lite`)**、**OpenAI (`gpt-6-luna`)**、**Claude (`claude-haiku-5-5`)** API Key（僅存於本機），可一鍵批次對「有效且未分類」書籤進行 AI 分類與標籤標註。

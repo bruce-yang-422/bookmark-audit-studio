@@ -295,14 +295,16 @@ await test('Exporters strictly match v2 Section 4.1 JSON & Section 4.2 Markdown 
   const md = exportToMarkdownString(sampleRecords, { groupBy: 'category', exportTime: exportDate });
   assert.ok(md.includes('# 書籤資產盤點與分類報告'));
   assert.ok(md.includes('## 🏷️ 分類：開發技術'));
-  assert.ok(md.includes('- ✅ **[深入理解瀏覽器渲染機制](https://www.example.com/new-article)** `HTTP 200` `標籤: 渲染機制, 效能優化`'));
+  assert.ok(md.includes('- ✅ **[深入理解瀏覽器渲染機制](https://www.example.com/new-article)** `正常有效 · HTTP 200` `標籤: 渲染機制, 效能優化`'));
   assert.ok(md.includes('## 🏷️ 分類：待清理 / 失效連結'));
-  assert.ok(md.includes('- ❌ ~~[2015 設計靈感收集站](http://dead-site.example.org)~~ `DEAD_UNREACHABLE`'));
+  assert.ok(md.includes('- ❌ ~~[2015 設計靈感收集站](http://dead-site.example.org)~~ `無法連線 (DEAD_UNREACHABLE)`'));
   assert.ok(md.includes('🕰️ 歷史快照備份：[Wayback Machine 存檔](https://web.archive.org/web/20160310/http://dead-site.example.org)'));
 
   const csv = exportToCsvString(sampleRecords);
   assert.ok(csv.startsWith('\uFEFF'));
   assert.ok(csv.includes('開發技術'));
+  assert.ok(csv.includes('正常有效'));
+  assert.ok(csv.includes('無法連線'));
 
   const cleanedHtml = exportToNetscapeHtmlString(sampleRecords, { filterMode: 'valid', groupBy: 'category' });
   assert.ok(cleanedHtml.includes('<!DOCTYPE NETSCAPE-Bookmark-file-1>'));
@@ -771,8 +773,8 @@ await test('exportToCsvString and parseExportedBookmarksCsv support full round-t
   assert.equal(parsed.items[0].check_result, CHECK_RESULT.VALID);
   assert.equal(parsed.items[0].is_valid, true);
 
-  // Also test minimal English-header hand-crafted CSV
-  const customCsv = 'title,url,category,tags,notes\nMy Tool,https://tool.example.com,效率工具,"工作, 常用",好用';
+  // Also test minimal English-header & Chinese-status hand-crafted CSV
+  const customCsv = 'title,url,category,tags,notes,檢測狀態\nMy Tool,https://tool.example.com,效率工具,"工作, 常用",好用,網域停泊／待售';
   const parsedEn = parseExportedBookmarksCsv(customCsv);
   assert.equal(parsedEn.items.length, 1);
   assert.equal(parsedEn.items[0].bookmark_title, 'My Tool');
@@ -780,6 +782,7 @@ await test('exportToCsvString and parseExportedBookmarksCsv support full round-t
   assert.equal(parsedEn.items[0].category, '效率工具');
   assert.deepEqual(parsedEn.items[0].tags, ['工作', '常用']);
   assert.equal(parsedEn.items[0].notes, '好用');
+  assert.equal(parsedEn.items[0].check_result, CHECK_RESULT.SOFT_404_PARKED);
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed.\n`);

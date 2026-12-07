@@ -13,59 +13,85 @@ export const CHECK_RESULT = Object.freeze({
 export const CHECK_RESULT_META = Object.freeze({
   [CHECK_RESULT.UNCHECKED]: {
     label: '尚未檢測',
+    hint: '尚未進行連線檢測',
     isValid: 'unknown',
     badge: '⏳',
     color: '#64748b',
   },
   [CHECK_RESULT.VALID]: {
-    label: '有效網站',
+    label: '正常有效',
+    hint: '網站可正常開啟並通過內容真實性驗證',
     isValid: true,
     badge: '✅',
     color: '#16a34a',
   },
   [CHECK_RESULT.DEAD_404]: {
-    label: '頁面不存在 (404/410)',
+    label: '頁面不存在',
+    hint: '網頁已移除或網址失效（HTTP 404 / 410）',
     isValid: false,
     badge: '❌',
     color: '#dc2626',
   },
   [CHECK_RESULT.DEAD_UNREACHABLE]: {
-    label: '無法連線 / DNS 失敗',
+    label: '無法連線',
+    hint: '網域已過期、伺服器關閉或 DNS 無法解析',
     isValid: false,
     badge: '❌',
     color: '#991b1b',
   },
   [CHECK_RESULT.TIMEOUT]: {
     label: '連線逾時',
+    hint: '超過等待時間無回應，建議稍後重試',
     isValid: false,
     badge: '⏱️',
     color: '#d97706',
   },
   [CHECK_RESULT.SSL_ERROR]: {
-    label: 'SSL 憑證異常',
+    label: '安全憑證異常',
+    hint: 'HTTPS 加密憑證過期或無效，建議人工開啟確認',
     isValid: false,
     badge: '🔒',
     color: '#ca8a04',
   },
   [CHECK_RESULT.SOFT_404_PARKED]: {
-    label: '網域停泊 / 假性 200',
+    label: '網域停泊／待售',
+    hint: '雖回傳正常但內容為網域出售、停泊廣告或假性 404',
     isValid: false,
     badge: '🅿️',
     color: '#7c3aed',
   },
   [CHECK_RESULT.DOMAIN_CHANGED]: {
-    label: '網域疑似易主',
+    label: '網站已易主／轉址',
+    hint: '原服務已關閉並跳轉至其他網站，或網域疑似易主',
     isValid: false,
     badge: '⚠️',
     color: '#ea580c',
   },
   [CHECK_RESULT.BLOCKED_WAF]: {
-    label: 'WAF 阻擋 (待確認)',
+    label: '防護阻擋（待確認）',
+    hint: '網站啟用 Cloudflare / 防機器人驗證，建議直接點擊確認',
     isValid: 'unknown',
     badge: '🛡️',
     color: '#2563eb',
   },
 });
+
+export function getStatusLabel(code) {
+  return CHECK_RESULT_META[code]?.label || code || '尚未檢測';
+}
+
+export function resolveStatusCode(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return CHECK_RESULT.UNCHECKED;
+  const upper = raw.toUpperCase();
+  if (CHECK_RESULT_META[upper]) return upper;
+  for (const [code, meta] of Object.entries(CHECK_RESULT_META)) {
+    if (raw === meta.label || raw.includes(meta.label) || upper.includes(code)) {
+      return code;
+    }
+  }
+  return CHECK_RESULT.UNCHECKED;
+}
 
 export const SCAN_STATUS_LIST = Object.freeze([
   CHECK_RESULT.VALID,

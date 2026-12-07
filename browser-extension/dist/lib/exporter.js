@@ -1,4 +1,4 @@
-import { CHECK_RESULT, SCAN_STATUS_LIST } from './constants.js';
+import { CHECK_RESULT, getStatusLabel, resolveStatusCode, SCAN_STATUS_LIST } from './constants.js';
 
 /**
  * Filter bookmark items by mode or category.
@@ -115,6 +115,7 @@ export function buildJsonPayload(
       page_title: item.page_title || '',
       http_status: typeof item.http_status === 'number' ? item.http_status : 0,
       check_result: item.check_result || CHECK_RESULT.UNCHECKED,
+      check_result_label: getStatusLabel(item.check_result || CHECK_RESULT.UNCHECKED),
       is_valid: item.is_valid,
       extracted_summary: item.extracted_summary || '',
       wayback_fallback_url: item.wayback_fallback_url || null,
@@ -239,7 +240,7 @@ export function exportToMarkdownString(
 
   const nonZeroErrors = Object.entries(stats.by_status)
     .filter(([status, count]) => status !== CHECK_RESULT.VALID && status !== CHECK_RESULT.UNCHECKED && count > 0)
-    .map(([status, count]) => `\`${status}\`: ${count}`)
+    .map(([status, count]) => `\`${getStatusLabel(status)}\`: ${count}`)
     .join('、');
 
   if (nonZeroErrors) {
@@ -284,18 +285,20 @@ export function exportToMarkdownString(
       const tagsStr = Array.isArray(item.tags) && item.tags.length > 0 ? ` \`標籤: ${item.tags.join(', ')}\`` : '';
 
       if (item.is_valid === true) {
-        const statusTag = item.http_status ? `HTTP ${item.http_status}` : item.check_result;
+        const statusTag = item.http_status ? `正常有效 · HTTP ${item.http_status}` : getStatusLabel(item.check_result);
         lines.push(`- ✅ **[${title}](${url})** \`${statusTag}\`${tagsStr}`);
         if (item.extracted_summary) {
           lines.push(`  > ${item.extracted_summary.replace(/\r?\n/g, ' ')}`);
         }
       } else if (item.is_valid === 'unknown') {
-        lines.push(`- 🛡️ **[${title}](${url})** \`${item.check_result}\`${tagsStr}`);
+        const statusText = `${getStatusLabel(item.check_result)} (${item.check_result})`;
+        lines.push(`- 🛡️ **[${title}](${url})** \`${statusText}\`${tagsStr}`);
         if (item.extracted_summary) {
           lines.push(`  > ${item.extracted_summary.replace(/\r?\n/g, ' ')}`);
         }
       } else {
-        lines.push(`- ❌ ~~[${title}](${url})~~ \`${item.check_result}\``);
+        const statusText = `${getStatusLabel(item.check_result)} (${item.check_result})`;
+        lines.push(`- ❌ ~~[${title}](${url})~~ \`${statusText}\``);
         if (item.wayback_fallback_url) {
           lines.push(`  - 🕰️ 歷史快照備份：[Wayback Machine 存檔](${item.wayback_fallback_url})`);
         }
@@ -332,6 +335,7 @@ export function exportToCsvString(items, { filterMode = 'all', categoryFilter = 
     '書籤標題',
     '網頁標題',
     '檢測狀態',
+    '狀態代碼',
     '是否有效',
     'HTTP狀態碼',
     '原始網址',
@@ -344,6 +348,7 @@ export function exportToCsvString(items, { filterMode = 'all', categoryFilter = 
 
   const rows = [headers.map(escapeCsvCell).join(',')];
   for (const item of filtered) {
+    const statusCode = item.check_result || CHECK_RESULT.UNCHECKED;
     rows.push(
       [
         item.id || '',
@@ -353,8 +358,9 @@ export function exportToCsvString(items, { filterMode = 'all', categoryFilter = 
         item.folder_path || '未分類',
         item.bookmark_title || '',
         item.page_title || '',
-        item.check_result || CHECK_RESULT.UNCHECKED,
-        item.is_valid,
+        getStatusLabel(statusCode),
+        statusCode,
+        item.is_valid === true ? '有效' : item.is_valid === 'unknown' ? '待確認' : '失效',
         item.http_status ?? 0,
         item.original_url || '',
         item.final_url || item.original_url || '',
@@ -439,7 +445,8 @@ const CSV_HEADER_ALIASES = Object.freeze({
   title: 'bookmark_title',
   網頁標題: 'page_title',
   page_title: 'page_title',
-  檢測狀態: 'check_result',
+  檢測狀態: 'check_result_label',
+  狀態代碼: 'check_result',
   check_result: 'check_result',
   status: 'check_result',
   是否有效: 'is_valid',
@@ -509,16 +516,17 @@ export function parseExportedBookmarksCsv(csvText) {
     const folderPath = getCell(r, 'folder_path') || '未分類';
     folders.add(folderPath);
 
-    const rawStatus = getCell(r, 'check_result').toUpperCase();
-    const checkResult = validStatuses.has(rawStatus) ? rawStatus : CHECK_RESULT.UNCHECKED;
+    const rawStatusCode = getCell(r, 'check_result');
+    const rawStatusLabel = getCell(r, 'check_result_label');
+    const checkResult = resolveStatusCode(rawStatusCode || rawStatusLabel);
 
     const rawValid = getCell(r, 'is_valid').toLowerCase();
     const isValid =
-      rawValid === 'true'
+      rawValid === 'true' || rawValid === '有效'
         ? true
-        : rawValid === 'false'
+        : rawValid === 'false' || rawValid === '失效'
           ? false
-          : rawValid === 'unknown'
+          : rawValid === 'unknown' || rawValid === '待確認'
             ? 'unknown'
             : checkResult === CHECK_RESULT.VALID
               ? true
