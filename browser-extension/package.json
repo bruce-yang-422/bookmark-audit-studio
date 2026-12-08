@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite build --watch --mode development",
     "build": "vite build",
-    "test": "node tests/test-suite.mjs"
+    "test": "node tests/test-suite.mjs && node tests/ux-logic.mjs"
   },
   "dependencies": {
     "@arco-design/web-vue": "^2.59.0",

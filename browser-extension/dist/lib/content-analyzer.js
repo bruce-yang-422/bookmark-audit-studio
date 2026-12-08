@@ -317,7 +317,7 @@ export function isLoginOrAuthPage(finalUrl, title = '') {
   } catch {
     // ignore invalid URL
   }
-  if (/\b(sign\s*in|log\s*in|google\s*accounts?|sina\s*visitor\s*system)\b|登入|登錄|登录|帳號驗證/i.test(title || '')) {
+  if (/\b(sign\s*in|log\s*in|google\s*accounts?|sina\s*visitor\s*system)\b|登入|登錄|登录|帳號驗證|驗證您的身分|验证您的身份/i.test(title || '')) {
     return true;
   }
   return false;

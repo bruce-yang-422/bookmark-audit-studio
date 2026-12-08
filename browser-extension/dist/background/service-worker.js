@@ -14,8 +14,9 @@ import {
   idbReplaceAllBookmarks,
 } from '../lib/idb.js';
 import { parseChromeBookmarkTree, parseBookmarksHtmlString } from '../lib/bookmark-parser.js';
-import { classifyAllRecords, classifyBatchWithAI, classifyBookmark } from '../lib/classifier.js';
+import { classifyAllRecords, classifyBatchWithAI, classifyBookmark, suggestBookmarkTags } from '../lib/classifier.js';
 import { isLoginOrAuthPage } from '../lib/content-analyzer.js';
+import { isBrowserRestrictedUrl, isCertificateOrTlsError } from '../lib/network-diagnostics.js';
 import {
   buildFolderPathMap,
   ensureChromeFolderPath,
@@ -23,6 +24,12 @@ import {
   isDescendantFolder,
   splitFolderSegments,
 } from '../lib/chrome-bookmarks.js';
+import { planBrowserBookmarkImport } from '../lib/chrome-bookmarks.js';
+import { exportBrowserTree, replacementPlan, replaceBrowserBookmarks } from '../lib/browser-replacement.js';
+import { categoryFolderSegments } from '../lib/category-tree.js';
+import { normalizeRecordUid, planReportMerge } from '../lib/import-identity.js';
+
+let browserReplacementRunning = false;
 import {
   exportConfigToJsonString,
   parseAndValidateConfigJson,
@@ -114,6 +121,7 @@ function createInitialRecord(rawItem) {
 
   return {
     id: rawItem.id,
+    record_uid: crypto.randomUUID(),
     source: rawItem.source || 'html_import',
     chrome_bookmark_id: rawItem.chrome_bookmark_id || null,
     original_url: rawItem.original_url,
@@ -134,7 +142,14 @@ function createInitialRecord(rawItem) {
   };
 }
 
+let initialization;
 async function ensureInitialized() {
+  if (initialized) return;
+  if (!initialization) initialization = initializeWorkspace().finally(() => { initialization = null; });
+  await initialization;
+}
+
+async function initializeWorkspace() {
   if (initialized) return;
   settings = await loadSettings();
   classificationRules = await loadClassificationRules();
@@ -142,9 +157,14 @@ async function ensureInitialized() {
   const allRows = await idbGetAllBookmarks();
 
   recordsMap = new Map();
+  const migrated = [];
   for (const row of allRows) {
-    recordsMap.set(row.id, row);
+    const recordUid = normalizeRecordUid(row.record_uid);
+    const record = recordUid && recordUid === row.record_uid ? row : { ...row, record_uid: recordUid || crypto.randomUUID() };
+    recordsMap.set(record.id, record);
+    if (record !== row) migrated.push(record);
   }
+  if (migrated.length) await idbBulkPutBookmarks(migrated);
 
   if (savedMeta) {
     jobMeta = { ...createEmptyJobMeta(), ...savedMeta };
@@ -371,17 +391,6 @@ async function fetchWithTimeout(url, timeoutMs, options = {}) {
   }
 }
 
-async function probeSslErrorHeuristic(url) {
-  if (!/^https:\/\//i.test(url)) return false;
-  try {
-    const httpUrl = url.replace(/^https:\/\//i, 'http://');
-    const resp = await fetchWithTimeout(httpUrl, 3500, { method: 'HEAD', redirect: 'manual' });
-    return resp.status > 0 || resp.type === 'opaqueredirect';
-  } catch {
-    return false;
-  }
-}
-
 // ============================================================
 // Wayback Machine Fallback
 // ============================================================
@@ -503,21 +512,6 @@ async function checkViaBackgroundTab(record, lastHttpStatus) {
 // ============================================================
 // Core Single Bookmark Check
 // ============================================================
-function isBrowserRestrictedUrl(url) {
-  try {
-    const u = new URL(url);
-    const host = u.hostname.toLowerCase();
-    const path = u.pathname.toLowerCase();
-    if (host === 'chromewebstore.google.com') return true;
-    if (host === 'chrome.google.com' && path.startsWith('/webstore')) return true;
-    if (host === 'microsoftedge.microsoft.com' && path.startsWith('/addons')) return true;
-    if (host === 'addons.mozilla.org') return false;
-    return false;
-  } catch {
-    return false;
-  }
-}
-
 async function checkSingleBookmark(record, { isTimeoutRetry = false } = {}) {
   const timeoutMs = (settings.timeoutSeconds || 8) * 1000;
   const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -531,7 +525,7 @@ async function checkSingleBookmark(record, { isTimeoutRetry = false } = {}) {
         http_status: 0,
         check_result: CHECK_RESULT.BLOCKED_WAF,
         is_valid: 'unknown',
-        extracted_summary: '瀏覽器安全政策禁止擴充套件背景跨網域存取擴充商店頁面（Chrome/Edge 受保護網域），請直接點擊開啟確認。',
+        extracted_summary: '瀏覽器限制擴充功能在背景檢查商店頁面。請直接開啟；開發者頁面可能需要先登入或重新驗證身分。',
         wayback_fallback_url: null,
         checked_at: nowIso(),
       },
@@ -706,13 +700,7 @@ async function checkSingleBookmark(record, { isTimeoutRetry = false } = {}) {
       };
     }
 
-    const errText = `${err?.message || ''} ${err?.cause?.message || ''}`.toLowerCase();
-    let isSsl = /cert|ssl|tls|pkix|handshake/i.test(errText);
-    if (!isSsl && /^https:\/\//i.test(record.original_url)) {
-      isSsl = await probeSslErrorHeuristic(record.original_url);
-    }
-
-    if (isSsl) {
+    if (isCertificateOrTlsError(err)) {
       return {
         action: 'finalize',
         patch: {
@@ -752,6 +740,10 @@ async function commitScanResult(id, patch) {
   if (!existing) return;
 
   const merged = { ...existing, ...patch };
+  if (settings.autoClassifyOnScan && merged.check_result === CHECK_RESULT.VALID &&
+      existing.check_result !== CHECK_RESULT.VALID && !existing.tags?.length) {
+    merged.tags = suggestBookmarkTags(merged);
+  }
   if (settings.autoClassifyOnScan && !existing.category_locked) {
     merged.category = classifyBookmark(merged, classificationRules, {
       mapFolderFallback: settings.mapFolderToInitialCategory,
@@ -921,6 +913,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   (async () => {
     await ensureInitialized();
+    if (browserReplacementRunning && message.type !== MSG_TYPE.GET_DASHBOARD_STATE &&
+        message.type !== MSG_TYPE.GET_CHROME_FOLDERS && message.type !== MSG_TYPE.EXPORT_DATA) {
+      sendResponse({ ok: false, error: '正在全量替換瀏覽器書籤，請等候完成' });
+      return;
+    }
 
     switch (message.type) {
       case MSG_TYPE.GET_DASHBOARD_STATE: {
@@ -936,7 +933,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
 
       case MSG_TYPE.IMPORT_BOOKMARKS_HTML: {
-        jobGeneration++;
+        if (jobMeta.status === 'running' || jobMeta.inFlightIds?.length) {
+          sendResponse({ ok: false, error: '請先暫停檢測並等候目前請求結束，再匯入書籤' });
+          return;
+        }
         const { html, fileName, mergeMode = 'replace' } = message.payload || {};
         if (!html) {
           sendResponse({ ok: false, error: '檔案內容為空' });
@@ -962,7 +962,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           })
         );
 
+        if (!newRecords.length) {
+          sendResponse({ ok: false, error: 'HTML 中沒有可匯入的書籤，請確認檔案是瀏覽器匯出的書籤' });
+          return;
+        }
         if (mergeMode === 'replace') {
+          jobGeneration++;
           recordsMap = new Map(newRecords.map((r) => [r.id, r]));
           await idbReplaceAllBookmarks(newRecords);
           jobMeta = {
@@ -986,12 +991,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
         await schedulePersistMeta(true);
         broadcastState();
-        sendResponse({ ok: true, data: buildSnapshot({ includeRecords: true }) });
+        sendResponse({ ok: true, data: { ...buildSnapshot({ includeRecords: true }), importedCount: newRecords.length } });
         return;
       }
 
       case MSG_TYPE.IMPORT_BROWSER_BOOKMARKS: {
-        jobGeneration++;
+        if (jobMeta.status === 'running' || jobMeta.inFlightIds?.length) {
+          sendResponse({ ok: false, error: '請先暫停檢測並等候目前請求結束，再匯入書籤' });
+          return;
+        }
         const { mergeMode = 'replace' } = message.payload || {};
         const tree = await chrome.bookmarks.getTree();
         const parsed = parseChromeBookmarkTree(tree, {
@@ -1005,7 +1013,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           })
         );
 
+        if (!newRecords.length && recordsMap.size) {
+          sendResponse({ ok: false, error: '瀏覽器沒有可匯入的書籤，已保留工作台資料' });
+          return;
+        }
+        let addedCount = newRecords.length;
+        let duplicateCount = 0;
         if (mergeMode === 'replace') {
+          jobGeneration++;
           recordsMap = new Map(newRecords.map((r) => [r.id, r]));
           await idbReplaceAllBookmarks(newRecords);
           jobMeta = {
@@ -1018,17 +1033,32 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             queueIds: newRecords.map((r) => r.id),
           };
         } else {
-          for (const r of newRecords) recordsMap.set(r.id, r);
-          await idbBulkPutBookmarks(newRecords);
-          jobMeta.queueIds.push(...newRecords.map((r) => r.id));
+          const { additions, duplicateIds } = planBrowserBookmarkImport(getAllRecordsArray(), newRecords);
+          addedCount = additions.length;
+          duplicateCount = duplicateIds.size;
+          if (duplicateCount) {
+            const kept = getAllRecordsArray().filter(({ id }) => !duplicateIds.has(id));
+            await idbReplaceAllBookmarks([...kept, ...additions]);
+            for (const id of duplicateIds) recordsMap.delete(id);
+            jobMeta.queueIds = jobMeta.queueIds.filter((id) => !duplicateIds.has(id));
+            jobMeta.timeoutRetryIds = jobMeta.timeoutRetryIds.filter((id) => !duplicateIds.has(id));
+            jobMeta.wafQueueItems = jobMeta.wafQueueItems.filter(({ id }) => !duplicateIds.has(id));
+          } else {
+            await idbBulkPutBookmarks(additions);
+          }
+          for (const record of additions) recordsMap.set(record.id, record);
+          jobMeta.queueIds.push(...additions.map(({ id }) => id));
           if (jobMeta.status === 'idle' || jobMeta.status === 'completed') {
-            jobMeta.status = newRecords.length > 0 ? 'ready' : jobMeta.status;
+            jobMeta.status = additions.length > 0 ? 'ready' : jobMeta.status;
           }
         }
 
         await schedulePersistMeta(true);
         broadcastState();
-        sendResponse({ ok: true, data: buildSnapshot({ includeRecords: true }) });
+        sendResponse({ ok: true, data: { ...buildSnapshot({ includeRecords: true }),
+          importedCount: addedCount, readCount: newRecords.length + parsed.skippedCount + parsed.duplicateCount,
+          ignoredCount: parsed.skippedCount + parsed.duplicateCount,
+          alreadyPresentCount: newRecords.length - addedCount, mergedDuplicateCount: duplicateCount } });
         return;
       }
 
@@ -1104,6 +1134,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
 
       case MSG_TYPE.RESET_ALL_DATA: {
+        if (jobMeta.status === 'running' || jobMeta.inFlightIds?.length) {
+          sendResponse({ ok: false, error: '請先暫停檢測並等候目前請求結束，再清空工作台' });
+          return;
+        }
         jobGeneration++;
         recordsMap.clear();
         jobMeta = createEmptyJobMeta();
@@ -1134,32 +1168,37 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           notes: patch.notes !== undefined ? String(patch.notes) : prev.notes,
         };
 
+        let browserSync = syncToChrome ? 'unlinked' : 'not_requested';
         if (syncToChrome && prev.chrome_bookmark_id) {
           try {
             await chrome.bookmarks.update(prev.chrome_bookmark_id, {
               title: updated.bookmark_title,
               url: updated.original_url,
             });
+            browserSync = 'updated';
           } catch {
-            // Ignore if removed externally in Chrome
+            browserSync = 'failed';
           }
         }
 
         recordsMap.set(id, updated);
         await idbPutBookmark(updated);
         broadcastState(updated);
-        sendResponse({ ok: true, data: buildSnapshot({ includeRecords: true }) });
+        sendResponse({ ok: true, data: { ...buildSnapshot({ includeRecords: true }), browserSync } });
         return;
       }
 
       case MSG_TYPE.BULK_UPDATE_RECORDS: {
         const { ids = [], patch = {} } = message.payload || {};
         const changed = [];
-        for (const id of ids) {
+        for (const id of new Set(ids)) {
           const prev = recordsMap.get(id);
           if (!prev) continue;
+          const suggestedTags = patch.suggestTags && !prev.tags?.length ? suggestBookmarkTags(prev) : [];
+          if (patch.suggestTags && !suggestedTags.length) continue;
           const next = {
             ...prev,
+            ...(suggestedTags.length ? { tags: suggestedTags } : {}),
             ...(patch.category !== undefined ? { category: patch.category, category_locked: true } : {}),
             ...(Array.isArray(patch.addTags)
               ? { tags: [...new Set([...(prev.tags || []), ...patch.addTags])] }
@@ -1201,15 +1240,20 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         const { ids = [] } = message.payload || {};
         let removedFromChrome = 0;
         const removedDbIds = [];
-        for (const id of ids) {
+        const failures = [];
+        for (const id of new Set(ids)) {
           const rec = recordsMap.get(id);
-          if (!rec) continue;
+          if (!rec?.chrome_bookmark_id) {
+            failures.push({ id, reason: rec ? '未連結瀏覽器書籤' : '工作台記錄已不存在' });
+            continue;
+          }
           if (rec.chrome_bookmark_id) {
             try {
               await chrome.bookmarks.remove(rec.chrome_bookmark_id);
               removedFromChrome++;
             } catch {
-              // Bookmark might already be removed from Chrome
+              failures.push({ id, reason: '瀏覽器書籤已不存在或無法刪除' });
+              continue;
             }
           }
           recordsMap.delete(id);
@@ -1222,6 +1266,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           data: {
             deleted: removedDbIds.length,
             removedFromChrome,
+            failures,
             ...buildSnapshot({ includeRecords: true }),
           },
         });
@@ -1327,8 +1372,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           categoryFilter = 'all',
           groupBy = 'category',
           includeWorkspaceConfig = false,
+          ids,
         } = message.payload || {};
-        const all = getAllRecordsArray();
+        const requested = Array.isArray(ids) ? new Set(ids) : null;
+        const all = requested ? getAllRecordsArray().filter(({ id }) => requested.has(id)) : getAllRecordsArray();
         const now = new Date();
         const ts = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
         const suffix = categoryFilter !== 'all' ? `${filterMode}-${categoryFilter}` : filterMode;
@@ -1401,19 +1448,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         let updatedCount = 0;
         let insertedCount = 0;
 
-        if (mergeMode === 'merge_update' && recordsMap.size > 0) {
-          // Index existing records by original_url as fallback when id isn't matched
-          const byUrl = new Map();
-          for (const rec of recordsMap.values()) {
-            if (!byUrl.has(rec.original_url)) byUrl.set(rec.original_url, rec);
-          }
-
+        if (mergeMode === 'merge_update') {
           const changed = [];
           const newUncheckedIds = [];
-
-          for (let i = 0; i < parsed.items.length; i++) {
-            const incoming = parsed.items[i];
-            const existing = recordsMap.get(incoming.id) || byUrl.get(incoming.original_url);
+          const conflicts = [];
+          for (const { row: incoming, match: existing, conflict } of planReportMerge(getAllRecordsArray(), parsed.items)) {
+            if (conflict) {
+              conflicts.push({ id: incoming.id, title: incoming.bookmark_title, reason: conflict });
+              continue;
+            }
 
             if (existing) {
               const catChanged = incoming.category && incoming.category !== existing.category;
@@ -1445,9 +1488,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
               updatedCount++;
             } else {
               const uniqueId = recordsMap.has(incoming.id)
-                ? `bm_${isCsv ? 'csv' : 'json'}_${Date.now()}_${i + 1}`
+                ? `bm_${crypto.randomUUID()}`
                 : incoming.id;
-              const created = { ...incoming, id: uniqueId };
+              const created = { ...incoming, id: uniqueId, record_uid: normalizeRecordUid(incoming.record_uid) || crypto.randomUUID() };
               recordsMap.set(uniqueId, created);
               changed.push(created);
               insertedCount++;
@@ -1472,6 +1515,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
               importedCount: updatedCount + insertedCount,
               updatedCount,
               insertedCount,
+              conflicts,
               restoredConfig,
               ...buildSnapshot({ includeRecords: true }),
             },
@@ -1479,11 +1523,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           return;
         }
 
-        // 'replace' or 'append' (or 'merge_update' into an empty DB)
+        // Explicit 'replace' or 'append' imports.
         jobGeneration++;
         const existingUrls = new Set(getAllRecordsArray().map((r) => r.original_url));
         const normalized = [];
         const seenIds = new Set();
+        const seenUids = new Set();
 
         for (let i = 0; i < parsed.items.length; i++) {
           const item = parsed.items[i];
@@ -1497,7 +1542,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             uniqueId = `${uniqueId}_${i + 1}`;
           }
           seenIds.add(uniqueId);
-          normalized.push({ ...item, id: uniqueId });
+          const suppliedUid = normalizeRecordUid(item.record_uid);
+          const recordUid = mergeMode !== 'append' && suppliedUid && !seenUids.has(suppliedUid)
+            ? suppliedUid : crypto.randomUUID();
+          seenUids.add(recordUid);
+          normalized.push({ ...item, id: uniqueId, record_uid: recordUid });
         }
 
         const uncheckedIds = normalized
@@ -1831,6 +1880,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           categoryFilter = 'all',
           groupBy = 'category',
           actionMode = 'move_or_create', // 'move_or_create' | 'copy_new'
+          previewOnly = false,
+          previewToken,
+          replacementConfirmation,
+          categoryPaths,
         } = message.payload || {};
 
         if (!targetParentId) {
@@ -1838,9 +1891,81 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           return;
         }
 
-        const targets = filterItems(getAllRecordsArray(), filterMode, categoryFilter);
+        const replacing = actionMode === 'replace_all';
+        if (replacing && !previewOnly &&
+            (!previewToken || replacementConfirmation !== '替換全部書籤' || browserReplacementRunning)) {
+          sendResponse({ ok: false, error: '請先備份、預覽並確認全量替換，或等候目前作業完成' });
+          return;
+        }
+        const targets = replacing ? getAllRecordsArray() : filterItems(getAllRecordsArray(), filterMode, categoryFilter);
         if (targets.length === 0) {
           sendResponse({ ok: false, error: '目前篩選條件下沒有可寫回瀏覽器的書籤' });
+          return;
+        }
+
+        const beforeTree = await chrome.bookmarks.getTree();
+        const destination = extractChromeFolders(beforeTree).find(({ id }) => id === String(targetParentId));
+        if (!destination) {
+          sendResponse({ ok: false, error: '找不到目標資料夾，請重新整理後再試' });
+          return;
+        }
+        const replacement = replacing ? replacementPlan(beforeTree, String(targetParentId)) : null;
+        if (previewOnly || previewToken) {
+          const input = JSON.stringify([beforeTree, targetParentId, newRootFolderName, groupBy, actionMode, categoryPaths,
+            targets.map((record) => [record.id, record.chrome_bookmark_id, record.bookmark_title,
+              record.category, record.folder_path, record.original_url, record.final_url, record.is_valid])]);
+          const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+          const token = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, '0')).join('');
+          if (previewOnly) {
+            sendResponse({ ok: true, data: {
+              token, count: targets.length, path: destination.path,
+              ...(replacement ? { oldBookmarkCount: replacement.oldBookmarkCount, backupHtml: exportBrowserTree(beforeTree) } : {}),
+            } });
+            return;
+          }
+          if (previewToken !== token) {
+            sendResponse({ ok: false, error: '書籤或資料夾已變更，請重新預覽並確認' });
+            return;
+          }
+        }
+
+        if (replacing) {
+          if (browserReplacementRunning || jobMeta.status === 'running' || jobMeta.inFlightIds?.length) {
+            sendResponse({ ok: false, error: '請先停止檢測並等候正在進行的作業結束' });
+            return;
+          }
+          browserReplacementRunning = true;
+          try {
+            const result = await replaceBrowserBookmarks(chrome.bookmarks, beforeTree, targets, {
+              targetId: String(targetParentId),
+              title: String(newRootFolderName).trim() || '整理後書籤',
+              groupBy,
+              categoryPaths,
+            });
+            const folders = extractChromeFolders(await chrome.bookmarks.getTree());
+            const paths = buildFolderPathMap(folders);
+            const updated = result.links.map(({ record, node }) => ({
+              ...recordsMap.get(record.id),
+              chrome_bookmark_id: node.id,
+              source: 'chrome_bookmarks',
+              folder_path: paths.get(node.parentId) || record.folder_path,
+            }));
+            if (updated.length) {
+              await idbBulkPutBookmarks(updated);
+              for (const record of updated) recordsMap.set(record.id, record);
+              broadcastState();
+            }
+            sendResponse({ ok: true, data: {
+              ...buildSnapshot({ includeRecords: true }),
+              folders,
+              createdBookmarks: result.links.length,
+              removedItems: result.removedItems,
+              failures: result.failures,
+              completed: result.completed,
+            } });
+          } finally {
+            browserReplacementRunning = false;
+          }
           return;
         }
 
@@ -1858,12 +1983,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         let movedCount = 0;
         let createdBookmarks = 0;
         const changed = [];
+        const failures = [];
 
         for (const rec of targets) {
+          try {
           const segments =
             groupBy === 'folder'
               ? splitFolderSegments(rec.folder_path)
-              : [rec.category || '未分類'];
+              : categoryFolderSegments(rec.category, categoryPaths);
           const cacheKey = segments.join(' / ');
 
           let leafFolderId = pathCache.get(cacheKey);
@@ -1908,6 +2035,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             source: nextChromeId ? 'chrome_bookmarks' : rec.source,
             _leafFolderId: leafFolderId,
           });
+          } catch {
+            failures.push({ id: rec.id, title: rec.bookmark_title, reason: '瀏覽器拒絕寫入此書籤或資料夾' });
+          }
         }
 
         // Refresh full paths from Chrome tree so local folder_path stays 100% accurate
@@ -1935,6 +2065,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             createdFolders,
             movedCount,
             createdBookmarks,
+            failures,
             folders: afterFolders,
             ...buildSnapshot({ includeRecords: true }),
           },

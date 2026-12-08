@@ -28,7 +28,7 @@ Built around a **Full-Screen Dashboard (`dashboard.html`) + Local IndexedDB + Ba
 - **Popup-Free Full-Screen Workspace (Dashboard)**:
   - Clicking the toolbar icon (`chrome.action.onClicked`) or opening Extension Options launches or focuses the dedicated `dashboard.html` workspace tab.
   - **Top KPI Cards**: Real-time totals for bookmarks, valid URLs & survival rate, dead/anomalous links, and classified vs. unclassified ratio.
-  - **Six Core Sidebar Views + Quick Category Tree**: *All Bookmarks*, *Scan Task Center*, *Categories & Tag Rules*, *Folders & Sync*, *Dead Link Cleanup Zone*, and *System Settings*.
+  - **Sidebar navigation and folder shortcuts**: Home, All bookmarks, Link checks, Tags, Folders and sync, Needs attention, To organize, and Settings.
   - **Data Grid**: Multi-column sorting, instant keyword search, status/category/folder filters, slide-over record detail editor (with live Chrome bookmark title/URL sync and folder move), and bulk actions (recheck, re-categorize, move to browser folder, export, delete).
 - **Multi-Source Import, Live Folder Control & Cross-Machine Workflow**:
   - **Live Chrome/Edge Bookmarks & Folder Control**: Read via `chrome.bookmarks.getTree()`, create/rename/move/delete real browser folders and bookmarks directly from the dashboard, and one-click write back or reorganize categorized bookmarks into Chrome/Edge.
@@ -69,23 +69,22 @@ Built around a **Full-Screen Dashboard (`dashboard.html`) + Local IndexedDB + Ba
 1. Open `chrome://extensions/` in Chrome (or `edge://extensions/` in Edge).
 2. Turn on **Developer mode** in the top-right corner.
 3. Click **Load unpacked** and select the `browser-extension/dist` directory.
-4. Click the extension icon in your browser toolbar to open the full-screen `dashboard.html` console:
-   - Click **Read Browser Bookmarks** or **Import `bookmarks.html`**.
-   - Click **Start Scan** to run background health checks, then manage categories, clean up dead links, or click **Export Report**.
+4. Click the extension icon to open the home page. Alongside workspace statistics, it provides an AI organization workflow. Download the browser-native HTML file, such as `bookmarks_2026_12_8.html`, and copy the prompt for your AI tool. Review the result and keep the original backup. In your browser's bookmark manager, manually remove the bookmarks you want to replace and import the organized HTML.
+5. To search or check bookmarks in the workspace, use **Read browser bookmarks** or **Import HTML**. Open **Details** on a bookmark to see its HTTP status, redirects, and summary. The folder page displays the browser hierarchy as nested cards and lets you stage several moves before saving. The Tags page can fill in tags using site content.
 
-### 2. Development, Packaging, and Test Commands
+See the [feature list](browser-extension/功能清單.md), [user guide](browser-extension/操作說明書.md), and [developer guide](browser-extension/開發技術說明.md).
 
-Requirements: **Node.js 18+** (zero external npm dependencies; no `npm install` needed). Run inside `browser-extension/`:
+### 2. Develop, Build, and Test
+
+Use Node.js 22.12 or a later compatible version. Run these commands in `browser-extension/`.
 
 ```bash
 # Watch source files and rebuild dist/ automatically
+npm ci
 npm run dev
 
 # Build clean unpacked development folder into dist/
 npm run build
-
-# Build dist/ and package release zip into releases/bookmark-audit-studio-v1.0.0.zip
-npm run pack
 
 # Run full unit & integration test suite (validates bookmarks_2026_12_8.html)
 npm test
@@ -112,4 +111,4 @@ Written in dependency-free ES Modules for Manifest V3, with pure database, parsi
 
 1. Refine classification rules or soft-404 / domain parking signatures in `browser-extension/lib/constants.js`.
 2. Run `npm test` after making changes to verify all tests pass.
-3. Run `npm run pack` to confirm both `dist/` and `releases/bookmark-audit-studio-v1.0.0.zip` build cleanly.
+3. Run `npm run build` to regenerate `dist/`, then reload the extension in your browser.

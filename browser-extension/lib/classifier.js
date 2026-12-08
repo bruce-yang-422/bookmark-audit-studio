@@ -1,5 +1,28 @@
 import { DEFAULT_CLASSIFICATION_RULES } from './constants.js';
 
+const DEFAULT_TAG_RULES = [
+  ['AI 工具', /\b(?:chatgpt|openai|claude|gemini|grok|perplexity|notebooklm|generative ai)\b|生成式 AI|人工智慧/i],
+  ['開發工具', /\b(?:github|gitlab|stackoverflow|vscode|visual studio code|sdk|api reference)\b|開發工具|程式開發/i],
+  ['數據分析', /\b(?:bigquery|looker studio|metabase|data analytics|analytics dashboard)\b|數據分析|資料視覺化/i],
+  ['設計', /\b(?:figma|dribbble|behance|canva|graphic design)\b|平面設計|視覺設計/i],
+  ['辦公協作', /\b(?:google sheets|google docs|notion|slack|microsoft teams)\b|試算表|團隊協作/i],
+  ['電商購物', /\b(?:shopee|pchome|ruten|amazon|ecommerce)\b|蝦皮|購物商城|電子商務/i],
+  ['社群媒體', /\b(?:facebook|instagram|threads\.net|linkedin|reddit)\b|社群媒體/i],
+  ['學習資源', /\b(?:coursera|khanacademy|udemy|tutorial|online course)\b|教學課程|線上課程/i],
+  ['自動化', /\b(?:n8n|zapier|workflow automation)\b|自動化/i],
+];
+
+export function suggestBookmarkTags(bookmark) {
+  const metadata = [bookmark.original_url, bookmark.final_url, bookmark.bookmark_title, bookmark.page_title].join(' ');
+  const summary = bookmark.extracted_summary || '';
+  return DEFAULT_TAG_RULES
+    .map(([tag, pattern]) => ({ tag, score: pattern.test(metadata) ? 2 : Number(pattern.test(summary)) }))
+    .filter(({ score }) => score > 0)
+    .sort((left, right) => right.score - left.score)
+    .slice(0, 3)
+    .map(({ tag }) => tag);
+}
+
 /**
  * Derive an initial fallback category from the bookmark's original folder_path
  * (e.g., "書籤列 / 攝影 / 婚禮攝影" -> "攝影").
@@ -98,6 +121,7 @@ export async function classifyBatchWithAI(items, { provider, apiKey, model, exis
 
   const prompt = [
     '你是網站書籤分類專家。請根據每個書籤的標題、資料夾路徑、網址與 300 字摘要，為每筆資料指派一個最適合的繁體中文分類（優先從既有分類中選擇：' + catList + '，若都不適用可自訂簡短 2~4 字分類名）以及 1~3 個簡短標籤（tags）。',
+    '資料夾路徑只可作為分類參考。標籤須依網站網址、標題與摘要的內容判斷，不可由資料夾名稱推導。',
     '請嚴格只回傳 JSON 陣列，格式如下（不要加上任何 Markdown 圍欄或額外說明）：',
     '[{"id":"bm_1","category":"開發技術","tags":["前端","渲染"]}]',
     '待分類清單：',

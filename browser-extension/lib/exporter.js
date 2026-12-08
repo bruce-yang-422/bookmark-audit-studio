@@ -104,6 +104,7 @@ export function buildJsonPayload(
     },
     items: filtered.map((item) => ({
       id: item.id,
+      ...(item.record_uid ? { record_uid: item.record_uid } : {}),
       source: item.source || 'html_import',
       original_url: item.original_url,
       final_url: item.final_url || item.original_url,
@@ -180,6 +181,7 @@ export function parseExportedBookmarksJson(jsonText) {
 
     items.push({
       id: String(raw.id || `bm_json_${i + 1}`),
+      record_uid: String(raw.record_uid || '').trim(),
       source: 'json_import',
       chrome_bookmark_id: null,
       original_url: origUrl,
@@ -344,6 +346,7 @@ export function exportToCsvString(items, { filterMode = 'all', categoryFilter = 
     'Wayback快照',
     '備註',
     '檢測時間',
+    'record_uid',
   ];
 
   const rows = [headers.map(escapeCsvCell).join(',')];
@@ -368,6 +371,7 @@ export function exportToCsvString(items, { filterMode = 'all', categoryFilter = 
         item.wayback_fallback_url || '',
         item.notes || '',
         item.checked_at || '',
+        item.record_uid || '',
       ]
         .map(escapeCsvCell)
         .join(',')
@@ -428,6 +432,7 @@ export function parseCsvRows(csvText) {
 
 const CSV_HEADER_ALIASES = Object.freeze({
   id: 'id',
+  record_uid: 'record_uid',
   來源: 'source',
   source: 'source',
   分類: 'category',
@@ -544,6 +549,7 @@ export function parseExportedBookmarksCsv(csvText) {
 
     items.push({
       id: getCell(r, 'id') || `bm_csv_${i}`,
+      record_uid: getCell(r, 'record_uid'),
       source: getCell(r, 'source') || 'csv_import',
       chrome_bookmark_id: null,
       original_url: origUrl,

@@ -1,3 +1,10 @@
+import { createApp, h, shallowReactive } from 'vue';
+import BookmarkTable from './BookmarkTable.vue';
+import CategoryTree from './CategoryTree.vue';
+import { categoryPath, reconcileCategoryTree } from '../lib/category-tree.js';
+import { organizeGroups, reviewGroups, reviewCounts, selectionOutsideResults, normalizeTags } from './query.js';
+import { buildSidebarTree } from './sidebar-tree.js';
+import { exportBrowserTree } from '../lib/browser-replacement.js';
 import {
   AI_MODEL_PRESETS,
   CHECK_RESULT,
@@ -6,16 +13,8 @@ import {
   MSG_TYPE,
   SCAN_STATUS_LIST,
 } from '../lib/constants.js';
-import { exportToMarkdownString, filterItems } from '../lib/exporter.js';
-
-const VIEW_TITLES = {
-  all: '全部書籤（主資料表格）',
-  tasks: '檢測任務中心',
-  categories: '分類標籤管理',
-  folders: '瀏覽器資料夾管理與雙向同步',
-  cleanup: '失效清理區',
-  settings: '系統設定',
-};
+import { filterItems } from '../lib/exporter.js';
+import { locale, t, viewTitle } from './preferences.js';
 
 const JOB_LABELS = {
   idle: ['待機中', 'pill-idle'],
@@ -34,7 +33,15 @@ let state = {
 };
 
 let chromeFolders = [];
-let currentView = 'all';
+let currentView = 'home';
+let reviewGroup = '';
+let taskView = '';
+let searchTimer;
+let drawerBaseline = '';
+let drawerTrigger = null;
+let drawerBusy = false;
+let importBusy = false;
+let currentResult = [];
 let currentPage = 1;
 let pageSize = 50;
 let sortField = 'checked_at';
@@ -75,11 +82,11 @@ function getCategoryColor(name) {
   return r?.color || '#64748b';
 }
 
-function downloadFile(content, mimeType, filename) {
+async function downloadFile(content, mimeType, filename) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   if (chrome.downloads?.download) {
-    chrome.downloads.download({ url, filename, saveAs: true }).finally(() => {
+    await chrome.downloads.download({ url, filename, saveAs: true }).finally(() => {
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     });
   } else {
@@ -95,18 +102,30 @@ function downloadFile(content, mimeType, filename) {
 // Navigation
 // ============================================================
 function switchView(viewName) {
+  if (currentView === 'folders' && viewName !== 'folders' && folderLevelMovePending) return;
+  if (currentView === 'folders' && viewName !== 'folders' && folderMoveDraft &&
+      !confirm('尚有未儲存的資料夾移動。要取消預覽並離開嗎？')) return;
+  if (currentView === 'folders' && viewName !== 'folders' && folderMoveDraft) $('cancelFolderMove').click();
+  if (viewName !== (taskView || currentView)) {
+    clearQuerySelection();
+    reviewGroup = '';
+    currentPage = 1;
+  }
+  taskView = ['review', 'organize'].includes(viewName) ? viewName : '';
+  if (taskView) viewName = 'all';
   currentView = viewName;
   document.querySelectorAll('.nav-item').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.view === viewName);
+    btn.classList.toggle('active', btn.dataset.view === (taskView || (viewName === 'categories' ? 'folders' : viewName)));
   });
   document.querySelectorAll('.view').forEach((sec) => {
     sec.classList.toggle('active', sec.id === `view-${viewName}`);
   });
-  $('pageTitle').textContent = VIEW_TITLES[viewName] || '書籤檢測分類工作室（Bookmark Audit Studio）';
+  $('pageTitle').textContent = taskView === 'review' ? t('待檢查') : taskView === 'organize' ? t('待整理') : viewTitle(viewName);
 
   if (viewName === 'all') renderDataGrid();
   if (viewName === 'tasks') renderTaskCenter();
   if (viewName === 'categories') renderCategoryView();
+  if (viewName === 'tags') renderTagManager();
   if (viewName === 'folders') {
     refreshChromeFolders().then(() => renderFoldersView()).catch(() => renderFoldersView());
   }
@@ -116,6 +135,8 @@ function switchView(viewName) {
 document.querySelectorAll('.nav-item').forEach((btn) => {
   btn.addEventListener('click', () => switchView(btn.dataset.view));
 });
+$('openClassificationRules').addEventListener('click', () => switchView('categories'));
+$('backToFolderCategories').addEventListener('click', () => switchView('folders'));
 
 async function refreshChromeFolders() {
   try {
@@ -130,7 +151,7 @@ async function refreshChromeFolders() {
 const collapsedFolderIds = new Set();
 let folderLevelMovePending = false;
 let folderMoveDraft = null;
-let folderMoveUndo = null;
+let folderMoveUndo = [];
 
 function populateChromeFolderSelects() {
   const optionsHtml = chromeFolders
@@ -173,6 +194,9 @@ function applyFullState(data) {
     summary: data.summary || state.summary,
     records: Array.isArray(data.records) ? data.records : state.records,
   };
+  $('workspaceWelcome').classList.toggle('hidden', state.records.length > 0);
+  $('workspaceWelcomeStatus').textContent = t('讀取書籤到工作台，原本的瀏覽器書籤會保留。');
+  $('workspaceImportActions').classList.remove('hidden');
 
   if (!settingsHydrated && state.settings) {
     hydrateSettingsForm(state.settings);
@@ -199,7 +223,9 @@ function renderChromeAndKpis() {
   const unknown = s.unknown || 0;
   const invalidOnly = Math.max(0, (s.invalid || 0) - unknown);
   const validRate = checked > 0 ? Math.round((valid / checked) * 100) : 0;
-  const classifiedRate = total > 0 ? Math.round(((s.classified || 0) / total) * 100) : 0;
+  const unclassified = state.records.filter(organizeGroups.uncategorized.match).length;
+  const classified = Math.max(0, total - unclassified);
+  const classifiedRate = total > 0 ? Math.round((classified / total) * 100) : 0;
   const remainingTotal = (job.remainingPrimary || 0) + (job.remainingTimeoutRetry || 0) + (job.remainingWaf || 0);
   const isActiveRun = job.status === 'running' || job.status === 'paused';
   const displayTotal = isActiveRun && job.batchTotal > 0 ? job.batchTotal : total;
@@ -212,12 +238,15 @@ function renderChromeAndKpis() {
     banner.classList.toggle('hidden', !isActiveRun);
     if (isActiveRun) {
       const runName = job.runLabel || '批次檢測';
-      $('liveBannerLabel').textContent = job.status === 'paused' ? `⏸ 已暫停【${runName}】` : `🔄 正在執行【${runName}】`;
-      $('liveBannerCount').textContent = `${displayDone} / ${displayTotal} (${pct}%)`;
+      const status = job.status === 'paused'
+        ? (job.activeUrls?.length ? '正在暫停' : '已暫停')
+        : '正在執行';
+      $('liveBannerLabel').textContent = `${t(status)} · ${t(runName)}`;
+      $('liveBannerCount').textContent = `${displayDone} / ${displayTotal}（${pct}%），剩餘 ${Math.max(0, displayTotal - displayDone)} 筆`;
       $('liveBannerBar').style.width = `${pct}%`;
       const activeText = job.activeUrls?.length
-        ? `目前檢測：${job.activeUrls[0]}`
-        : `待測佇列剩餘 ${remainingTotal} 筆`;
+        ? t('目前檢測：{url}', { url: job.activeUrls[0] })
+        : t('待測佇列剩餘 {count} 筆', { count: remainingTotal });
       $('liveBannerUrl').textContent = activeText;
       $('bannerBtnPause').classList.toggle('hidden', job.status !== 'running');
       $('bannerBtnResume').classList.toggle('hidden', job.status !== 'paused');
@@ -226,40 +255,43 @@ function renderChromeAndKpis() {
 
   // KPI strip
   $('kpiTotal').textContent = total;
-  $('kpiCheckedSub').textContent = `已檢測 ${checked} 筆 / 未測 ${s.unchecked || 0} 筆`;
+  $('kpiCheckedSub').textContent = t('已檢測 {checked} 筆 / 未測 {unchecked} 筆', { checked, unchecked: s.unchecked || 0 });
   $('kpiValid').textContent = valid;
-  $('kpiValidRate').textContent = `存活率 ${validRate}%`;
+  $('kpiValidRate').textContent = t('存活率 {rate}%', { rate: validRate });
   $('kpiInvalid').textContent = invalidOnly;
-  $('kpiUnknownSub').textContent = `防護阻擋待確認：${unknown} 筆`;
+  $('kpiUnknownSub').textContent = t('防護阻擋待確認：{count} 筆', { count: unknown });
   $('kpiClassified').textContent = `${classifiedRate}%`;
-  $('kpiClassifiedSub').textContent = `已分類 ${s.classified || 0} / 未分類 ${s.unclassified || 0}`;
+  $('kpiClassifiedSub').textContent = t('已放入分類資料夾 {classified} / 未分類 {unclassified}', { classified, unclassified });
 
   // Sidebar badges & live scanner
   $('badgeAll').textContent = total;
-  $('badgeCleanup').textContent = (s.invalid || 0);
+  $('badgeCleanup').textContent = reviewCounts(state.records).total;
+  $('badgeOrganize').textContent = reviewCounts(state.records, organizeGroups).total;
   const [label, cls] = JOB_LABELS[job.status] || JOB_LABELS.idle;
-  $('badgeTasks').textContent = isActiveRun ? `${pct}%` : label;
-  $('sidebarStatusPill').textContent = label;
+  $('badgeTasks').textContent = isActiveRun ? `${pct}%` : t(label);
+  $('sidebarStatusPill').textContent = t(label);
   $('sidebarStatusPill').className = `pill ${cls}`;
   $('sidebarProgressText').textContent = `${displayDone} / ${displayTotal} (${pct}%)`;
   $('sidebarProgressBar').style.width = `${pct}%`;
 
   if (job.sourceName) {
-    $('sourceSubtitle').textContent = `資料來源：${job.sourceName}（共 ${total} 筆、${job.folderCount || 0} 個資料夾）• IndexedDB 本地資料庫`;
+    $('sourceSubtitle').textContent = t('資料來源：{source}（共 {total} 筆、{folders} 個資料夾）• IndexedDB 本地資料庫', {
+      source: t(job.sourceName), total, folders: job.folderCount || 0,
+    });
   } else {
-    $('sourceSubtitle').textContent = '全獨立本地運行 • IndexedDB 持久化資料庫';
+    $('sourceSubtitle').textContent = t('全獨立本地運行 • IndexedDB 持久化資料庫');
   }
 
   if (job.status === 'running' && job.activeUrls?.length) {
-    $('sidebarActiveUrl').textContent = `⏳ ${job.activeUrls[0]}`;
+    $('sidebarActiveUrl').textContent = ` ${job.activeUrls[0]}`;
   } else if (job.status === 'paused') {
-    $('sidebarActiveUrl').textContent = `尚餘 ${(job.remainingPrimary || 0) + (job.remainingTimeoutRetry || 0) + (job.remainingWaf || 0)} 筆（可續傳）`;
+    $('sidebarActiveUrl').textContent = t('尚餘 {count} 筆（可續傳）', { count: remainingTotal });
   } else if (job.status === 'completed') {
-    $('sidebarActiveUrl').textContent = '所有書籤檢測已完成';
+    $('sidebarActiveUrl').textContent = t('所有書籤檢測已完成');
   } else if (total > 0) {
-    $('sidebarActiveUrl').textContent = `已載入 ${total} 筆書籤，隨時可開始檢測`;
+    $('sidebarActiveUrl').textContent = t('已載入 {total} 筆書籤，隨時可開始檢測', { total });
   } else {
-    $('sidebarActiveUrl').textContent = '請先讀取瀏覽器書籤或匯入 HTML';
+    $('sidebarActiveUrl').textContent = t('請先讀取瀏覽器書籤或匯入 HTML');
   }
 
   const canStart = (s.unchecked || 0) > 0 || (job.remainingPrimary || 0) > 0;
@@ -277,35 +309,165 @@ function sortCategoryEntries(entries) {
   });
 }
 
+const sidebarFolderList = $('sidebarCategoryTree');
+const sidebarFolderStorage = 'workspaceOpenFolders';
+let openSidebarFolders;
+try {
+  const saved = JSON.parse(localStorage.getItem(sidebarFolderStorage));
+  openSidebarFolders = Array.isArray(saved) ? new Set(saved) : null;
+} catch {
+  openSidebarFolders = null;
+}
+let sidebarTreeFingerprint = '';
+
+function updateSidebarSelection() {
+  const selected = currentView === 'all' && !taskView ? $('filterFolder').value : '';
+  for (const button of sidebarFolderList.querySelectorAll('[data-tree-folder]')) {
+    const active = button.dataset.treeFolder === selected;
+    button.classList.toggle('tree-item-current', active);
+    if (active) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  }
+}
+
 function renderSidebarCategoryTree() {
-  const entries = sortCategoryEntries(Object.entries(state.summary?.by_category || {}));
-  if (entries.length === 0) {
-    $('sidebarCategoryTree').innerHTML = '<div style="padding:6px;font-size:11.5px;color:#64748b">尚未匯入資料</div>';
+  const roots = buildSidebarTree(chromeFolders, state.records);
+  if (!openSidebarFolders && roots.length) openSidebarFolders = new Set(roots.map(({ path }) => path));
+  if (!openSidebarFolders) openSidebarFolders = new Set();
+  const fingerprint = JSON.stringify([roots, [...openSidebarFolders]]);
+  if (fingerprint === sidebarTreeFingerprint) {
+    updateSidebarSelection();
     return;
   }
-
-  $('sidebarCategoryTree').innerHTML = entries
-    .map(([cat, count], idx) => {
-      const color = getCategoryColor(cat);
-      const divider = cat === '未分類' && idx > 0 ? '<div class="tree-divider"></div>' : '';
-      return `
-        ${divider}
-        <button class="tree-item${cat === '未分類' ? ' tree-item-unclassified' : ''}" data-tree-cat="${escapeHtml(cat)}">
-          <span><span class="tree-dot" style="background:${color}"></span>${escapeHtml(cat)}</span>
-          <span class="tree-count">${count}</span>
-        </button>
-      `;
-    })
-    .join('');
-
-  $('sidebarCategoryTree').querySelectorAll('.tree-item').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      $('filterCategory').value = btn.dataset.treeCat;
-      currentPage = 1;
-      switchView('all');
-    });
-  });
+  sidebarTreeFingerprint = fingerprint;
+  const focusedPath = document.activeElement?.dataset.treeFolder;
+  const scroll = sidebarFolderList.scrollTop;
+  function render(nodes) {
+    return `<ul class="sidebar-folder-branch">${nodes.map((node) => {
+      const expanded = openSidebarFolders.has(node.path);
+      const toggle = node.children.length
+        ? `<button type="button" class="sidebar-tree-action" data-toggle-folder="${escapeHtml(node.path)}"
+             aria-expanded="${expanded}" aria-label="${escapeHtml(t(expanded ? '收合 {name}' : '展開 {name}', { name: node.name }))}">
+             <svg class="ui-icon sidebar-folder-chevron" aria-hidden="true"><use href="icons/interface.svg#chevron"></use></svg>
+           </button>`
+        : '<span class="sidebar-tree-action-spacer"></span>';
+      return `<li><div class="sidebar-folder-row">${toggle}
+        <button type="button" class="tree-item" data-tree-folder="${escapeHtml(node.path)}" title="${escapeHtml(node.path)}">
+          <svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#folder"></use></svg>
+          <span class="sidebar-folder-name">${escapeHtml(node.name)}</span>
+          <span class="tree-count" title="${escapeHtml(t('此資料夾的工作台書籤數'))}">${node.count}</span>
+        </button></div>
+        ${expanded && node.children.length ? render(node.children) : ''}</li>`;
+    }).join('')}</ul>`;
+  }
+  sidebarFolderList.innerHTML = roots.length ? render(roots) : `<div class="sidebar-empty">${escapeHtml(t('尚無分類資料夾'))}</div>`;
+  updateSidebarSelection();
+  sidebarFolderList.scrollTop = scroll;
+  if (focusedPath) [...sidebarFolderList.querySelectorAll('[data-tree-folder]')]
+    .find((button) => button.dataset.treeFolder === focusedPath)?.focus({ preventScroll: true });
 }
+
+function toggleSidebarFolder(path) {
+  if (!openSidebarFolders.delete(path)) openSidebarFolders.add(path);
+  localStorage.setItem(sidebarFolderStorage, JSON.stringify([...openSidebarFolders]));
+  renderSidebarCategoryTree();
+}
+
+sidebarFolderList.addEventListener('click', (event) => {
+  const toggle = event.target.closest('[data-toggle-folder]');
+  if (toggle) {
+    const path = toggle.dataset.toggleFolder;
+    toggleSidebarFolder(path);
+    [...sidebarFolderList.querySelectorAll('[data-toggle-folder]')]
+      .find((button) => button.dataset.toggleFolder === path)?.focus({ preventScroll: true });
+    return;
+  }
+  const folder = event.target.closest('[data-tree-folder]');
+  if (folder) browseFolderCategory(folder.dataset.treeFolder);
+});
+
+sidebarFolderList.addEventListener('keydown', (event) => {
+  const folder = event.target.closest('[data-tree-folder]');
+  if (!folder || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  event.preventDefault();
+  const items = [...sidebarFolderList.querySelectorAll('[data-tree-folder]')];
+  const index = items.indexOf(folder);
+  const path = folder.dataset.treeFolder;
+  const toggle = folder.parentElement.querySelector('[data-toggle-folder]');
+  if (event.key === 'ArrowUp') items[index - 1]?.focus();
+  else if (event.key === 'ArrowDown') items[index + 1]?.focus();
+  else if (event.key === 'ArrowRight' && toggle) {
+    if (!openSidebarFolders.has(path)) toggleSidebarFolder(path);
+    else folder.closest('li').querySelector('ul [data-tree-folder]')?.focus();
+  } else if (event.key === 'ArrowLeft') {
+    if (toggle && openSidebarFolders.has(path)) toggleSidebarFolder(path);
+    else folder.closest('li').parentElement.closest('li')?.querySelector('[data-tree-folder]')?.focus();
+  }
+});
+
+$('collapseSidebarFolders').addEventListener('click', () => {
+  openSidebarFolders.clear();
+  localStorage.setItem(sidebarFolderStorage, '[]');
+  renderSidebarCategoryTree();
+});
+
+function browseFolderCategory(path) {
+  $('btnClearFilters').click();
+  const filter = $('filterFolder');
+  if (![...filter.options].some(({ value }) => value === path)) filter.add(new Option(path, path));
+  filter.value = path;
+  switchView('all');
+  updateSidebarSelection();
+}
+
+let tagInventory = [];
+
+function browseTag(value) {
+  $('btnClearFilters').click();
+  $('filterTag').value = value;
+  switchView('all');
+}
+
+function renderTagManager() {
+  const query = $('tagManagerSearch').value.trim().toLocaleLowerCase(locale);
+  const order = $('tagManagerOrder').value;
+  const tags = tagInventory.filter(([tag]) => tag.toLocaleLowerCase(locale).includes(query))
+    .sort(([a, aCount], [b, bCount]) => (order === 'count' ? bCount - aCount : 0) || a.localeCompare(b, locale));
+  const tagList = $('bookmarkTagList');
+  $('tagManagerCount').textContent = t('顯示 {shown} 個標籤，共 {total} 個', { shown: tags.length, total: tagInventory.length });
+  tagList.replaceChildren(...tags.map(([tag, count]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-outline btn-sm';
+    button.textContent = `#${tag}（${count} 筆）`;
+    button.addEventListener('click', () => browseTag(`tag:${tag}`));
+    return button;
+  }));
+  if (!tags.length) tagList.textContent = t(query ? '找不到符合的標籤' : '尚無書籤標籤');
+}
+
+$('tagManagerSearch').addEventListener('input', renderTagManager);
+$('tagManagerOrder').addEventListener('change', renderTagManager);
+$('browseUntagged').addEventListener('click', () => browseTag('untagged'));
+$('suggestBookmarkTags').addEventListener('click', async () => {
+  const button = $('suggestBookmarkTags');
+  if (button.disabled) return;
+  const ids = state.records.filter((record) => !record.tags?.length).map(({ id }) => id);
+  if (!ids.length) {
+    showToast(t('沒有未加標籤的書籤'));
+    return;
+  }
+  button.disabled = true;
+  try {
+    const data = await sendBg(MSG_TYPE.BULK_UPDATE_RECORDS, { ids, patch: { suggestTags: true } });
+    applyFullState(data);
+    showToast(data.updated ? t('已為 {count} 筆書籤補上標籤', { count: data.updated }) : t('未找到符合預設標籤規則的書籤'));
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
 
 function populateDropdowns() {
   const counts = new Map();
@@ -314,30 +476,18 @@ function populateDropdowns() {
       counts.set(tag, (counts.get(tag) || 0) + 1);
     }
   }
-  const tags = [...counts].sort(([a], [b]) => a.localeCompare(b, 'zh-Hant'));
+  const tags = [...counts].sort(([a], [b]) => a.localeCompare(b, locale));
+  tagInventory = tags;
+  if (currentView === 'tags') renderTagManager();
+  $('knownTags').replaceChildren(...tags.map(([tag, count]) => new Option(`${tag}（${count} 筆）`, tag)));
   const tagFilter = $('filterTag');
   const previousTag = tagFilter.value;
   tagFilter.replaceChildren(
-    new Option('全部標籤', ''),
-    new Option('沒有標籤', 'untagged'),
+    new Option(t('全部標籤'), ''),
+    new Option(t('沒有標籤'), 'untagged'),
     ...tags.map(([tag, count]) => new Option(`#${tag} (${count})`, `tag:${tag}`)),
   );
   if ([...tagFilter.options].some((option) => option.value === previousTag)) tagFilter.value = previousTag;
-  const tagList = $('bookmarkTagList');
-  tagList.replaceChildren(...tags.map(([tag, count]) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn btn-outline btn-sm';
-    button.textContent = `#${tag} (${count})`;
-    button.addEventListener('click', () => {
-      $('btnClearFilters').click();
-      tagFilter.value = `tag:${tag}`;
-      selectedIds.clear();
-      switchView('all');
-    });
-    return button;
-  }));
-  if (!tags.length) tagList.textContent = '尚無書籤標籤';
   const namedSet = new Set();
   for (const r of state.classificationRules || []) {
     if (r.name && r.name !== '未分類') namedSet.add(r.name);
@@ -350,7 +500,7 @@ function populateDropdowns() {
   const catOptions = orderedCategories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
   const prevCat = $('filterCategory').value || 'all';
-  $('filterCategory').innerHTML = '<option value="all">全部分類</option>' + catOptions;
+  $('filterCategory').innerHTML = '<option value="all">' + escapeHtml(t('全部建議分類')) + '</option>' + catOptions;
   $('filterCategory').value = categories.has(prevCat) || prevCat === 'all' ? prevCat : 'all';
 
   const prevExpCat = $('expCategoryFilter').value || 'all';
@@ -370,9 +520,10 @@ function populateDropdowns() {
   for (const rec of state.records || []) folders.add(rec.folder_path || '未分類');
   const prevFolder = $('filterFolder').value || 'all';
   $('filterFolder').innerHTML =
-    '<option value="all">全部原始資料夾</option>' +
+    '<option value="all">' + escapeHtml(t('全部資料夾分類')) + '</option>' +
     [...folders].sort().map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
-  $('filterFolder').value = folders.has(prevFolder) || prevFolder === 'all' ? prevFolder : 'all';
+  if (prevFolder !== 'all' && !folders.has(prevFolder)) $('filterFolder').add(new Option(prevFolder, prevFolder));
+  $('filterFolder').value = prevFolder;
 }
 
 // ============================================================
@@ -385,7 +536,10 @@ function getFilteredAndSortedRecords() {
   const folder = $('filterFolder').value;
   const tag = $('filterTag').value;
 
+  const groups = taskView === 'organize' ? organizeGroups : reviewGroups;
+  const taskFilters = reviewGroup ? [groups[reviewGroup].match] : Object.values(groups).map(({ match }) => match);
   const filtered = (state.records || []).filter((rec) => {
+    if (taskView && !taskFilters.some((match) => match(rec))) return false;
     if (st === 'INVALID_ONLY' && (rec.is_valid === true || rec.check_result === CHECK_RESULT.UNCHECKED)) return false;
     if (st !== 'all' && st !== 'INVALID_ONLY' && rec.check_result !== st) return false;
     if (cat !== 'all' && (rec.category || '未分類') !== cat) return false;
@@ -415,7 +569,7 @@ function getFilteredAndSortedRecords() {
   filtered.sort((a, b) => {
     const va = String(a[sortField] || '').toLowerCase();
     const vb = String(b[sortField] || '').toLowerCase();
-    const cmp = va.localeCompare(vb, 'zh-Hant');
+    const cmp = va.localeCompare(vb, locale);
     return sortDir === 'asc' ? cmp : -cmp;
   });
 
@@ -424,120 +578,174 @@ function getFilteredAndSortedRecords() {
 
 function updateBulkBar() {
   $('bulkBar').classList.toggle('hidden', selectedIds.size === 0);
-  $('bulkCount').textContent = `已勾選 ${selectedIds.size} 筆`;
+  const hidden = selectedIds.size ? selectionOutsideResults(selectedIds, currentResult) : 0;
+  $('bulkCount').textContent = t('已勾選 {count} 筆', { count: selectedIds.size }) +
+    (hidden ? t('（{count} 筆不在目前結果）', { count: hidden }) : '');
+}
+
+function clearQuerySelection() {
+  if (!selectedIds.size) return;
+  selectedIds.clear();
+  showToast('檢視條件已變更，已清除原有勾選');
+}
+
+const filterIds = ['filterSearch', 'filterStatus', 'filterCategory', 'filterFolder', 'filterTag'];
+
+function renderQueryControls() {
+  const chips = [];
+  for (const id of filterIds) {
+    const control = $(id);
+    if (!control.value || (id !== 'filterSearch' && control.value === 'all')) continue;
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'btn btn-outline btn-sm';
+    chip.textContent = `${control.selectedOptions?.[0]?.textContent || control.value} ×`;
+    chip.addEventListener('click', () => {
+      control.value = id === 'filterSearch' || id === 'filterTag' ? '' : 'all';
+      clearQuerySelection();
+      currentPage = 1;
+      renderDataGrid();
+    });
+    chips.push(chip);
+  }
+  $('activeFilterChips').replaceChildren(...chips);
+
+  const bar = $('reviewGroups');
+  bar.classList.toggle('hidden', !taskView);
+  if (!taskView) return;
+  const organizing = taskView === 'organize';
+  const groups = organizing ? organizeGroups : reviewGroups;
+  const { total, counts } = reviewCounts(state.records, groups);
+  const buttons = [['', organizing ? '全部待整理' : '全部待檢查', total], ...Object.entries(groups).map(([key, group]) => [key, group.label, counts[key]])];
+  bar.replaceChildren(...buttons.map(([key, label, count]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-outline btn-sm';
+    button.textContent = `${t(label)}（${count}）`;
+    button.setAttribute('aria-pressed', String(reviewGroup === key));
+    button.addEventListener('click', () => {
+      clearQuerySelection();
+      reviewGroup = key;
+      currentPage = 1;
+      renderDataGrid();
+    });
+    return button;
+  }));
+  const cleanup = document.createElement('button');
+  cleanup.type = 'button';
+  cleanup.className = 'btn btn-outline btn-sm';
+  cleanup.textContent = t(organizing ? '分類資料夾' : '異常清理與刪除');
+  cleanup.addEventListener('click', () => switchView(organizing ? 'folders' : 'cleanup'));
+  bar.append(cleanup);
+  if (organizing) {
+    const tags = document.createElement('button');
+    tags.type = 'button';
+    tags.className = 'btn btn-outline btn-sm';
+    tags.textContent = t('標籤管理');
+    tags.addEventListener('click', () => switchView('tags'));
+    bar.append(tags);
+  }
 }
 
 function renderDataGrid() {
+  updateSidebarSelection();
+  renderQueryControls();
   const filtered = getFilteredAndSortedRecords();
+  currentResult = filtered;
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   if (currentPage > totalPages) currentPage = totalPages;
 
   const start = (currentPage - 1) * pageSize;
   const pageItems = filtered.slice(start, start + pageSize);
 
-  $('paginationInfo').textContent = `顯示第 ${filtered.length ? start + 1 : 0}–${Math.min(start + pageSize, filtered.length)} 筆，共 ${filtered.length} 筆（總資料庫 ${state.records.length} 筆）`;
+  $('paginationInfo').textContent = t('顯示第 {start}–{end} 筆，共 {matches} 筆（總資料庫 {total} 筆）', {
+    start: filtered.length ? start + 1 : 0, end: Math.min(start + pageSize, filtered.length),
+    matches: filtered.length, total: state.records.length,
+  });
   $('pageIndicator').textContent = `${currentPage} / ${totalPages}`;
   $('btnPrevPage').disabled = currentPage <= 1;
   $('btnNextPage').disabled = currentPage >= totalPages;
 
-  const tbody = $('recordsTbody');
-  if (pageItems.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#64748b">目前尚無符合條件的書籤資料，請點擊右上方「一鍵讀取瀏覽器書籤」或「匯入 bookmarks.html」。</td></tr>';
-    $('chkSelectAll').checked = false;
-    updateBulkBar();
-    return;
-  }
+  tableState.rows = pageItems.map((record) => ({
+    ...record,
+    statusMeta: CHECK_RESULT_META[record.check_result] || { label: '狀態未知', hint: record.check_result, color: '#64748b' },
+  }));
+  tableState.sortField = sortField;
+  tableState.sortDir = sortDir;
+  refreshTableSelection();
+}
 
-  tbody.innerHTML = pageItems
-    .map((rec) => {
-      const meta = CHECK_RESULT_META[rec.check_result] || CHECK_RESULT_META.UNCHECKED;
-      const catColor = getCategoryColor(rec.category || '未分類');
-      const href = rec.is_valid === true ? (rec.final_url || rec.original_url) : rec.original_url;
-      const checked = selectedIds.has(rec.id) ? 'checked' : '';
-      const tagsHtml = (rec.tags || []).length
-        ? `<div class="cell-tags">${rec.tags.map((t) => `<span class="mini-tag">#${escapeHtml(t)}</span>`).join('')}</div>`
-        : '';
-      const notesHtml = rec.notes ? `<div class="cell-notes">📝 ${escapeHtml(rec.notes)}</div>` : '';
-      const timeStr = rec.checked_at ? rec.checked_at.replace('T', ' ').replace('Z', '') : '尚未檢測';
-
-      return `
-        <tr>
-          <td class="col-check"><input type="checkbox" class="row-chk" data-id="${escapeHtml(rec.id)}" ${checked} /></td>
-          <td class="col-main">
-            <a class="cell-title" href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(rec.bookmark_title)}</a>
-            <div class="cell-url">${escapeHtml(rec.original_url)}</div>
-            ${rec.extracted_summary ? `<div class="cell-summary">${escapeHtml(rec.extracted_summary)}</div>` : ''}
-            ${notesHtml}
-          </td>
-          <td class="col-folder"><span class="muted">${escapeHtml(rec.folder_path || '未分類')}</span></td>
-          <td class="col-cat">
-            <span class="cat-pill" style="background:${catColor}1a;color:${catColor}">${escapeHtml(rec.category || '未分類')}</span>
-            ${tagsHtml}
-          </td>
-          <td class="col-status">
-            <span class="status-pill" style="background:${meta.color}1a;color:${meta.color}" title="${escapeHtml(meta.hint)} (${escapeHtml(rec.check_result)})">${meta.badge} ${escapeHtml(meta.label)}</span>
-            <div class="muted" style="margin-top:3px">HTTP ${rec.http_status || 0}</div>
-          </td>
-          <td class="col-time"><span class="muted">${escapeHtml(timeStr)}</span></td>
-          <td class="col-actions">
-            <div class="row-actions">
-              <button class="btn btn-outline btn-sm btn-edit" data-id="${escapeHtml(rec.id)}">編輯</button>
-              <button class="btn btn-ghost btn-sm btn-recheck" data-id="${escapeHtml(rec.id)}" title="重新檢測">🔄</button>
-            </div>
-          </td>
-        </tr>
-      `;
-    })
-    .join('');
-
-  $('chkSelectAll').checked = pageItems.every((r) => selectedIds.has(r.id));
-  updateBulkBar();
-
-  tbody.querySelectorAll('.row-chk').forEach((chk) => {
-    chk.addEventListener('change', () => {
-      if (chk.checked) selectedIds.add(chk.dataset.id);
-      else selectedIds.delete(chk.dataset.id);
-      updateBulkBar();
-    });
-  });
-
-  tbody.querySelectorAll('.btn-edit').forEach((btn) => {
-    btn.addEventListener('click', () => openDrawer(btn.dataset.id));
-  });
-
-  tbody.querySelectorAll('.btn-recheck').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      try {
-        await sendBg(MSG_TYPE.RECHECK_RECORDS, { ids: [btn.dataset.id] });
-        showToast('已加入重新檢測佇列');
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
+const optionalColumns = [...document.querySelectorAll('[data-optional-column]')];
+const savedColumns = localStorage.getItem('bookmarkHiddenColumns');
+const hiddenColumns = new Set(savedColumns === null ? ['time'] : savedColumns.split(','));
+const tableState = shallowReactive({ rows: [], selected: new Set(), sortField, sortDir, hiddenColumns });
+for (const input of optionalColumns) {
+  input.checked = !hiddenColumns.has(input.dataset.optionalColumn);
+  input.addEventListener('change', () => {
+    tableState.hiddenColumns = new Set(optionalColumns.filter((control) => !control.checked)
+      .map((control) => control.dataset.optionalColumn));
+    localStorage.setItem('bookmarkHiddenColumns', [...tableState.hiddenColumns].join(','));
   });
 }
 
-// Column Sorting
-document.querySelectorAll('.sortable').forEach((th) => {
-  th.addEventListener('click', () => {
-    const field = th.dataset.sort;
-    if (sortField === field) {
-      sortDir = sortDir === 'asc' ? 'desc' : 'asc';
-    } else {
+function refreshTableSelection() {
+  tableState.selected = new Set(selectedIds);
+  updateBulkBar();
+}
+
+function changeTableSelection(id, checked) {
+  if (checked) selectedIds.add(id);
+  else selectedIds.delete(id);
+}
+
+createApp({
+  render: () => h(BookmarkTable, {
+    ...tableState,
+    onSelect(id, checked) {
+      changeTableSelection(id, checked);
+      refreshTableSelection();
+    },
+    onSelectPage(checked) {
+      for (const { id } of tableState.rows) changeTableSelection(id, checked);
+      refreshTableSelection();
+    },
+    onSort(field) {
+      sortDir = sortField === field && sortDir === 'asc' ? 'desc' : 'asc';
       sortField = field;
-      sortDir = 'asc';
-    }
-    sendBg(MSG_TYPE.SAVE_SETTINGS, { uiSortField: sortField, uiSortDir: sortDir }).catch(() => {});
-    renderDataGrid();
+      sendBg(MSG_TYPE.SAVE_SETTINGS, { uiSortField: sortField, uiSortDir: sortDir }).catch(() => {});
+      renderDataGrid();
+    },
+    onEdit: openDrawer,
+    onFilterTag(tag) {
+      $('filterTag').value = `tag:${tag}`;
+      clearQuerySelection();
+      currentPage = 1;
+      renderDataGrid();
+    },
+    async onRecheck(id) {
+      try {
+        await sendBg(MSG_TYPE.RECHECK_RECORDS, { ids: [id] });
+        showToast('已加入重新檢測佇列');
+      } catch (error) {
+        showToast(error.message);
+      }
+    },
+  }),
+}).mount('#bookmark-table');
+
+filterIds.forEach((id) => {
+  $(id).addEventListener(id === 'filterSearch' ? 'input' : 'change', () => {
+    clearQuerySelection();
+    refreshTableSelection();
+    currentPage = 1;
+    clearTimeout(searchTimer);
+    if (id === 'filterSearch') searchTimer = setTimeout(renderDataGrid, 250);
+    else renderDataGrid();
   });
 });
 
-['filterSearch', 'filterStatus', 'filterCategory', 'filterFolder', 'filterTag'].forEach((id) => {
-  $(id).addEventListener('input', () => { currentPage = 1; renderDataGrid(); });
-  $(id).addEventListener('change', () => { currentPage = 1; renderDataGrid(); });
-});
-
 $('btnClearFilters').addEventListener('click', () => {
+  clearQuerySelection();
   $('filterSearch').value = '';
   $('filterStatus').value = 'all';
   $('filterCategory').value = 'all';
@@ -545,6 +753,15 @@ $('btnClearFilters').addEventListener('click', () => {
   $('filterTag').value = '';
   currentPage = 1;
   renderDataGrid();
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== '/' || event.ctrlKey || event.altKey || event.metaKey ||
+      event.target.closest('input, select, textarea, [contenteditable], dialog[open]') ||
+      !$('recordDrawer').classList.contains('hidden')) return;
+  event.preventDefault();
+  switchView('all');
+  if (currentView === 'all') $('filterSearch').focus();
 });
 
 $('pageSizeSelect').addEventListener('change', (e) => {
@@ -556,15 +773,6 @@ $('pageSizeSelect').addEventListener('change', (e) => {
 $('btnPrevPage').addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderDataGrid(); } });
 $('btnNextPage').addEventListener('click', () => { currentPage++; renderDataGrid(); });
 
-$('chkSelectAll').addEventListener('change', (e) => {
-  const filtered = getFilteredAndSortedRecords();
-  const pageItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  for (const item of pageItems) {
-    if (e.target.checked) selectedIds.add(item.id);
-    else selectedIds.delete(item.id);
-  }
-  renderDataGrid();
-});
 
 $('btnSelectFiltered').addEventListener('click', () => {
   selectedIds = new Set(getFilteredAndSortedRecords().map(({ id }) => id));
@@ -580,9 +788,9 @@ $('btnBulkTags').addEventListener('click', async (event) => {
   const button = event.currentTarget;
   const ids = [...selectedIds];
   const mode = $('bulkTagMode').value;
-  const tags = [...new Set($('bulkTags').value.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean))];
+  const tags = normalizeTags([$('bulkTags').value]);
   if (!ids.length) return;
-  if (!tags.length && mode !== 'replaceTags') {
+  if (!tags.length && mode !== 'clearTags') {
     showToast('請輸入至少一個標籤');
     return;
   }
@@ -590,7 +798,8 @@ $('btnBulkTags').addEventListener('click', async (event) => {
   if (!confirm(`對已勾選的 ${ids.length} 筆書籤套用「${action}」？\n${tags.join('、') || '將清空這些書籤的所有標籤'}`)) return;
   button.disabled = true;
   try {
-    const data = await sendBg(MSG_TYPE.BULK_UPDATE_RECORDS, { ids, patch: { [mode]: tags } });
+    const patch = mode === 'clearTags' ? { replaceTags: [] } : { [mode]: tags };
+    const data = await sendBg(MSG_TYPE.BULK_UPDATE_RECORDS, { ids, patch });
     for (const id of ids) selectedIds.delete(id);
     applyFullState(data);
     showToast(`已處理 ${data.updated} 筆書籤的標籤`);
@@ -612,10 +821,15 @@ $('btnBulkCategory').addEventListener('click', async () => {
 });
 
 $('btnBulkMoveFolder').addEventListener('click', async () => {
+  const button = $('btnBulkMoveFolder');
+  if (button.disabled) return;
   const ids = [...selectedIds];
-  const targetFolderId = $('bulkFolderSelect').value;
   if (!ids.length) return;
-  if (!targetFolderId) return showToast('請先選擇目標瀏覽器資料夾');
+  const destination = await pickFolder(`選擇 ${ids.length} 筆書籤的目的地`);
+  const targetFolderId = destination?.id;
+  const hidden = selectionOutsideResults(selectedIds, getFilteredAndSortedRecords());
+  if (!destination || !confirm(`將 ${ids.length} 筆書籤（${hidden} 筆不在目前結果）移至「${destination.path}」？瀏覽器中的書籤可能移動或新增。`)) return;
+  button.disabled = true;
   try {
     const data = await sendBg(MSG_TYPE.MOVE_RECORDS_TO_FOLDER, { ids, targetFolderId });
     chromeFolders = data.folders || chromeFolders;
@@ -625,6 +839,8 @@ $('btnBulkMoveFolder').addEventListener('click', async () => {
     showToast(`已完成：移動 ${data.movedCount} 筆、新建寫入 ${data.createdCount} 筆至瀏覽器書籤`);
   } catch (err) {
     showToast(`移動失敗：${err.message}`);
+  } finally {
+    button.disabled = false;
   }
 });
 
@@ -638,17 +854,15 @@ $('btnBulkRecheck').addEventListener('click', async () => {
 });
 
 $('btnBulkExport').addEventListener('click', () => {
-  const chosen = state.records.filter((r) => selectedIds.has(r.id));
-  if (!chosen.length) return;
-  const md = exportToMarkdownString(chosen, { groupBy: 'category' });
-  downloadFile(md, 'text/markdown;charset=utf-8', `bookmarks-selected-${chosen.length}.md`);
-  showToast(`已匯出勾選的 ${chosen.length} 筆書籤為 Markdown`);
+  if (!selectedIds.size) return;
+  openExportModal('selected');
 });
 
 $('btnBulkDelete').addEventListener('click', async () => {
   const ids = [...selectedIds];
   if (!ids.length) return;
-  if (!confirm(`確定要從本機資料庫刪除勾選的 ${ids.length} 筆書籤嗎？`)) return;
+  const hidden = selectionOutsideResults(selectedIds, getFilteredAndSortedRecords());
+  if (!confirm(`從工作台移除 ${ids.length} 筆書籤（${hidden} 筆不在目前結果）？瀏覽器書籤不受影響。`)) return;
   const data = await sendBg(MSG_TYPE.DELETE_RECORDS, { ids });
   selectedIds.clear();
   applyFullState(data);
@@ -669,17 +883,19 @@ function renderTaskCenter() {
   const pct = displayTotal > 0 ? Math.min(100, Math.round((displayDone / displayTotal) * 100)) : 0;
 
   const [label, cls] = JOB_LABELS[job.status] || JOB_LABELS.idle;
-  $('taskStatusPill').textContent = label;
+  $('taskStatusPill').textContent = t(label);
   $('taskStatusPill').className = `pill ${cls}`;
-  const runTitle = isActiveRun ? `【${job.runLabel || '批次檢測'}】` : '';
-  $('taskProgressLabel').textContent = `${runTitle}${displayDone} / ${displayTotal} 已檢測（${pct}%）`;
+  const runTitle = isActiveRun ? `${t(job.runLabel || '批次檢測')} · ` : '';
+  $('taskProgressLabel').textContent = runTitle + t('{done} / {total} 已檢測（{pct}%）', { done: displayDone, total: displayTotal, pct });
   $('taskProgressBar').style.width = `${pct}%`;
-  $('taskQueueBreakdown').textContent = `待測主佇列：${job.remainingPrimary || 0} ｜ 逾時重試佇列：${job.remainingTimeoutRetry || 0} ｜ WAF 背景分頁佇列：${job.remainingWaf || 0}`;
+  $('taskQueueBreakdown').textContent = t('待測主佇列：{primary} ｜ 逾時重試佇列：{retry} ｜ WAF 背景分頁佇列：{blocked}', {
+    primary: job.remainingPrimary || 0, retry: job.remainingTimeoutRetry || 0, blocked: job.remainingWaf || 0,
+  });
 
   if (job.activeUrls?.length) {
-    $('taskActiveList').innerHTML = job.activeUrls.map((u) => `<div>⏳ ${escapeHtml(u)}</div>`).join('');
+    $('taskActiveList').innerHTML = job.activeUrls.map((u) => `<div><svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#clock"></use></svg> ${escapeHtml(u)}</div>`).join('');
   } else {
-    $('taskActiveList').innerHTML = '<div class="muted">目前無進行中的網路請求</div>';
+    $('taskActiveList').innerHTML = `<div class="muted">${escapeHtml(t('目前無進行中的網路請求'))}</div>`;
   }
 
   const canStart = (s.unchecked || 0) > 0 || (job.remainingPrimary || 0) > 0;
@@ -697,7 +913,7 @@ function renderTaskCenter() {
     const meta = CHECK_RESULT_META[key];
     return `
       <div class="bar-row" data-jump-status="${key}" title="${escapeHtml(meta.hint)} (${key})">
-        <div class="bar-label">${meta.badge} ${escapeHtml(meta.label)}</div>
+        <div class="bar-label">${escapeHtml(t(meta.label))}</div>
         <div class="bar-track"><div class="bar-fill" style="width:${barPct}%;background:${meta.color}"></div></div>
         <div class="bar-val">${count}</div>
       </div>
@@ -716,7 +932,43 @@ function renderTaskCenter() {
 // ============================================================
 // VIEW 3: CATEGORY & TAG MANAGEMENT
 // ============================================================
+const categoryTreeStorageKey = 'bookmarkCategoryTree';
+let savedCategoryTree = [];
+try {
+  const value = JSON.parse(localStorage.getItem(categoryTreeStorageKey) || '[]');
+  if (Array.isArray(value)) savedCategoryTree = value.filter((item) => item && typeof item.name === 'string');
+} catch {
+  // An unreadable preference falls back to a flat category list.
+}
+const categoryTreeState = shallowReactive({ names: [], counts: {}, saved: savedCategoryTree });
+
+function currentCategoryNames() {
+  return [...new Set([
+    ...Object.keys(state.summary?.by_category || {}),
+    ...(state.classificationRules || []).map(({ name }) => name),
+    ...state.records.map(({ category }) => category),
+  ].filter(Boolean))];
+}
+
+createApp({
+  render: () => h(CategoryTree, {
+    ...categoryTreeState,
+    onSave(rows) {
+      localStorage.setItem(categoryTreeStorageKey, JSON.stringify(rows));
+      categoryTreeState.saved = rows;
+      showToast('已儲存工作台分類結構');
+    },
+    onBrowse(name) {
+      $('btnClearFilters').click();
+      $('filterCategory').value = name;
+      switchView('all');
+    },
+  }),
+}).mount('#categoryTreeEditor');
+
 function renderCategoryView() {
+  categoryTreeState.names = currentCategoryNames();
+  categoryTreeState.counts = state.summary?.by_category || {};
   const total = state.summary?.total || 0;
   const entries = sortCategoryEntries(Object.entries(state.summary?.by_category || {}));
 
@@ -819,6 +1071,7 @@ $('btnAutoClassify').addEventListener('click', async () => {
 });
 
 $('btnAutoClassifyForce').addEventListener('click', async () => {
+  if (!confirm(`重新分類全部 ${state.records.length} 筆書籤？這可能覆蓋現有分類。可先取消並匯出 JSON 備份。`)) return;
   const data = await sendBg(MSG_TYPE.RUN_AUTO_CLASSIFY, { forceOverwrite: true });
   applyFullState(data);
   showToast('已強制套用規則重新分類所有書籤');
@@ -826,8 +1079,14 @@ $('btnAutoClassifyForce').addEventListener('click', async () => {
 
 $('btnAiClassify').addEventListener('click', async () => {
   const btn = $('btnAiClassify');
+  if (!state.settings?.aiProvider || state.settings.aiProvider === 'none' || !state.settings.aiApiKey) {
+    switchView('settings');
+    $('setAiProvider').focus();
+    return;
+  }
+  if (!confirm('將有效且未分類的書籤內容傳送至所選 AI 服務？供應商可能收費。')) return;
   btn.disabled = true;
-  btn.textContent = '🤖 AI 分析中...';
+  btn.textContent = ' AI 分析中...';
   try {
     const data = await sendBg(MSG_TYPE.RUN_AI_CLASSIFY, { batchLimit: 20 });
     applyFullState(data);
@@ -836,7 +1095,7 @@ $('btnAiClassify').addEventListener('click', async () => {
     showToast(err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = '🤖 AI 輔助分類（有效且未分類）';
+    btn.textContent = ' AI 輔助分類（有效且未分類）';
   }
 });
 
@@ -851,6 +1110,13 @@ $('btnResetDefaultRules').addEventListener('click', async () => {
 // VIEW 3.5: CHROME FOLDER MANAGER & TWO-WAY SYNC
 // ============================================================
 function updateSyncPreview() {
+  const replacing = $('syncActionMode').value === 'replace_all';
+  $('syncFilterMode').disabled = replacing;
+  $('syncCategoryFilter').disabled = replacing;
+  if (replacing) {
+    $('syncPreviewBox').textContent = `將使用工作台全部 ${state.records.length} 筆書籤。請選擇書籤列或其他頂層資料夾，並在確認視窗下載瀏覽器書籤備份。`;
+    return;
+  }
   const filterMode = $('syncFilterMode')?.value || 'valid';
   const categoryFilter = $('syncCategoryFilter')?.value || 'all';
   const groupBy = $('syncGroupBy')?.value || 'category';
@@ -867,40 +1133,55 @@ function updateSyncPreview() {
 }
 
 function renderFolderMoveControls() {
-  $('stageFolderMoves').disabled = folderLevelMovePending || Boolean(folderMoveDraft);
+  $('chromeFolderTreeList').inert = folderLevelMovePending;
   $('saveFolderMove').disabled = folderLevelMovePending || !folderMoveDraft;
   $('cancelFolderMove').disabled = folderLevelMovePending || !folderMoveDraft;
-  $('undoFolderMove').disabled = folderLevelMovePending || Boolean(folderMoveDraft) || !folderMoveUndo;
-  $('folderMovePreview').textContent = folderMoveDraft?.preview || '';
+  $('undoFolderMove').disabled = folderLevelMovePending || Boolean(folderMoveDraft) || !folderMoveUndo.length;
+  $('folderMovePreview').textContent = folderMoveDraft
+    ? t('有 {count} 筆待儲存的資料夾移動', { count: folderMoveDraft.moves.length }) : '';
 }
 
-async function executeFolderMove(move, undo = false) {
+async function applyFolderMoves(undo = false) {
   if (folderLevelMovePending) return;
+  const moves = undo ? folderMoveUndo : folderMoveDraft?.moves;
+  if (!moves?.length) return;
   folderLevelMovePending = true;
   renderFolderMoveControls();
+  const completedUndo = [];
+  let latest;
   try {
-    const data = await sendBg(MSG_TYPE.MOVE_CHROME_FOLDER, move);
-    folderMoveDraft = null;
-    folderMoveUndo = undo ? null : data.undoMove;
-    chromeFolders = data.folders || chromeFolders;
-    collapsedFolderIds.delete(move.targetParentId);
-    applyFullState(data);
-    showToast(undo ? '已復原上次資料夾移動' : '資料夾已移動並同步更新路徑');
+    while (moves.length) {
+      const move = moves[0];
+      const source = chromeFolders.find(({ id }) => id === move.folderId);
+      if (!source) throw new Error(t('找不到指定的資料夾'));
+      latest = await sendBg(MSG_TYPE.MOVE_CHROME_FOLDER, {
+        ...move, expectedParentId: source.parentId, expectedIndex: source.index,
+      });
+      if (!undo) completedUndo.unshift(latest.undoMove);
+      moves.shift();
+      chromeFolders = latest.folders;
+      collapsedFolderIds.delete(move.targetParentId);
+    }
+    showToast(t(undo ? '已復原上次儲存的資料夾移動' : '已儲存所有資料夾移動'));
   } catch (err) {
-    showToast(`移動失敗：${err.message}`);
+    showToast(t('尚有 {count} 筆資料夾移動未完成：{message}', { count: moves.length, message: err.message }));
   } finally {
+    if (completedUndo.length) {
+      folderMoveDraft.undo.unshift(...completedUndo);
+      folderMoveUndo = [...folderMoveDraft.undo];
+    }
+    if (!undo && !moves.length) folderMoveDraft = null;
     folderLevelMovePending = false;
+    if (latest) applyFullState(latest);
     renderFolderMoveControls();
   }
 }
 
 function requestFolderMove(folderId, targetParentId, anchor = null) {
-  if (folderLevelMovePending || folderMoveDraft) {
-    showToast('請先儲存或取消目前的移動預覽');
-    return;
-  }
-  const source = chromeFolders.find((folder) => folder.id === folderId);
-  const target = chromeFolders.find((folder) => folder.id === targetParentId);
+  if (folderLevelMovePending) return;
+  const folders = previewFolderOrder();
+  const source = folders.find((folder) => folder.id === folderId);
+  const target = folders.find((folder) => folder.id === targetParentId);
   if (!source || !target || (!anchor && source.parentId === target.id)) return;
   let ancestor = target;
   while (ancestor) {
@@ -908,69 +1189,108 @@ function requestFolderMove(folderId, targetParentId, anchor = null) {
       showToast('不能移到自己或子資料夾內');
       return;
     }
-    ancestor = chromeFolders.find((folder) => folder.id === ancestor.parentId);
+    ancestor = folders.find((folder) => folder.id === ancestor.parentId);
   }
-  const move = { folderId, targetParentId, expectedParentId: source.parentId, expectedIndex: source.index };
+  const move = { folderId, targetParentId };
   if (anchor) {
     move.anchorId = anchor.folder.id;
     move.afterAnchor = anchor.after;
   }
-  if (!$('stageFolderMoves').checked) {
-    executeFolderMove(move);
-    return;
-  }
-  const destination = anchor
-    ? `「${anchor.folder.title}」${anchor.after ? '下方' : '上方'}`
-    : `${target.path} / ${source.title}`;
-  folderMoveDraft = { move, preview: `待儲存：${source.path} → ${destination}` };
+  folderMoveDraft ??= { moves: [], undo: [] };
+  folderMoveDraft.moves.push(move);
   collapsedFolderIds.delete(targetParentId);
   renderFoldersView();
   renderFolderMoveControls();
 }
 
-$('stageFolderMoves').checked = localStorage.getItem('stageFolderMoves') !== 'false';
-$('stageFolderMoves').addEventListener('change', (event) => {
-  localStorage.setItem('stageFolderMoves', String(event.target.checked));
-});
-$('saveFolderMove').addEventListener('click', () => executeFolderMove(folderMoveDraft.move));
+$('saveFolderMove').addEventListener('click', () => applyFolderMoves());
 $('cancelFolderMove').addEventListener('click', () => {
   folderMoveDraft = null;
   renderFoldersView();
   renderFolderMoveControls();
 });
-$('undoFolderMove').addEventListener('click', () => executeFolderMove(folderMoveUndo, true));
+$('undoFolderMove').addEventListener('click', () => applyFolderMoves(true));
 
 const folderList = $('chromeFolderTreeList');
 let folderPickerSource;
+let folderPickerChoose;
 
 function renderFolderPicker() {
   const query = $('folderPickerSearch').value.trim().toLowerCase();
-  const excluded = new Set([folderPickerSource.id]);
-  const choices = [];
-  for (const folder of chromeFolders) {
+  const excluded = new Set(folderPickerSource ? [folderPickerSource.id] : []);
+  const choices = document.createElement('ul');
+  choices.className = 'folder-picker-branches';
+  const branches = new Map();
+  const folders = folderPickerSource ? previewFolderOrder() : chromeFolders;
+  const foldersById = new Map(folders.map((folder) => [folder.id, folder]));
+  for (const folder of folders) {
     if (excluded.has(folder.id) || excluded.has(folder.parentId)) {
       excluded.add(folder.id);
       continue;
     }
-    if (folder.id === folderPickerSource.parentId || !folder.path.toLowerCase().includes(query)) continue;
+    if (!folder.path.toLowerCase().includes(query)) continue;
+    const currentParent = folder.id === folderPickerSource?.parentId;
+    if (query && currentParent) continue;
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'btn btn-outline';
-    button.style.justifyContent = 'flex-start';
-    button.style.paddingInlineStart = `${12 + (query ? 0 : Math.min(folder.depth, 8) * 16)}px`;
-    button.textContent = `📁 ${query ? folder.path : folder.title}`;
+    button.className = 'folder-picker-option';
+    button.dataset.level = String(Math.min(folder.depth, 2));
+    button.disabled = currentParent;
+    button.innerHTML = '<svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#folder"></use></svg>';
+    const label = document.createElement('span');
+    label.className = 'folder-picker-label';
+    if (query) {
+      const parent = foldersById.get(folder.parentId);
+      if (parent) {
+        const path = document.createElement('small');
+        path.textContent = parent.path;
+        label.append(path);
+      }
+    }
+    const name = document.createElement('span');
+    name.textContent = folder.title;
+    label.append(name);
+    button.append(label);
     button.title = folder.path;
     button.addEventListener('click', () => {
       $('folderPicker').close();
-      requestFolderMove(folderPickerSource.id, folder.id);
+      folderPickerChoose(folder);
     });
-    choices.push(button);
+    const item = document.createElement('li');
+    item.append(button);
+    const parentItem = query ? null : branches.get(folder.parentId);
+    if (parentItem) {
+      let children = parentItem.querySelector(':scope > ul');
+      if (!children) {
+        children = document.createElement('ul');
+        children.classList.toggle('folder-picker-deep', folder.depth > 8);
+        parentItem.append(children);
+      }
+      children.append(item);
+    } else {
+      choices.append(item);
+    }
+    branches.set(folder.id, item);
   }
-  $('folderPickerList').replaceChildren(...choices);
-  if (!choices.length) $('folderPickerList').textContent = '找不到可移入的資料夾';
+  $('folderPickerList').replaceChildren(choices);
+  if (!choices.childElementCount) $('folderPickerList').textContent = t('找不到可移入的資料夾');
 }
 
 $('folderPickerSearch').addEventListener('input', renderFolderPicker);
+
+function pickFolder(title, source = null) {
+  const dialog = $('folderPicker');
+  if (dialog.open) return Promise.resolve(null);
+  folderPickerSource = source;
+  $('folderPickerTitle').textContent = title;
+  $('folderPickerSearch').value = '';
+  return new Promise((resolve) => {
+    folderPickerChoose = resolve;
+    dialog.addEventListener('close', () => resolve(null), { once: true });
+    renderFolderPicker();
+    dialog.showModal();
+  });
+}
 let draggedFolder = null;
 let dropRow = null;
 
@@ -981,11 +1301,11 @@ function clearFolderDropMarker() {
 
 folderList.addEventListener('dragstart', (event) => {
   const handle = event.target.closest('.folder-drag-handle');
-  if (!handle || folderMoveDraft || folderLevelMovePending) {
+  if (!handle || folderLevelMovePending) {
     event.preventDefault();
     return;
   }
-  draggedFolder = chromeFolders.find((folder) => folder.id === handle.closest('[data-folder-row]').dataset.folderRow);
+  draggedFolder = previewFolderOrder().find((folder) => folder.id === handle.closest('[data-folder-row]').dataset.folderRow);
   if (!draggedFolder) return;
   event.dataTransfer.effectAllowed = 'move';
   event.dataTransfer.setData('text/plain', draggedFolder.id);
@@ -993,7 +1313,7 @@ folderList.addEventListener('dragstart', (event) => {
 
 function getFolderDropTarget(event) {
   const row = event.target.closest('[data-folder-row]');
-  const folder = chromeFolders.find((item) => item.id === row?.dataset.folderRow);
+  const folder = renderedFolders.find((item) => item.id === row?.dataset.folderRow);
   if (!draggedFolder || !folder || folder.id === draggedFolder.id || folder.parentId !== draggedFolder.parentId) return null;
   const bounds = row.getBoundingClientRect();
   return { row, folder, after: event.clientY > bounds.top + bounds.height / 2 };
@@ -1024,21 +1344,23 @@ folderList.addEventListener('dragend', () => {
 });
 
 function previewFolderOrder() {
-  if (!folderMoveDraft) return chromeFolders;
-  const { folderId, targetParentId, anchorId, afterAnchor } = folderMoveDraft.move;
-  const source = chromeFolders.find((folder) => folder.id === folderId);
-  const target = chromeFolders.find((folder) => folder.id === targetParentId);
-  if (!source || !target) return chromeFolders;
+  return folderMoveDraft?.moves.reduce(previewFolderMove, chromeFolders) ?? chromeFolders;
+}
+
+function previewFolderMove(folders, { folderId, targetParentId, anchorId, afterAnchor }) {
+  const source = folders.find((folder) => folder.id === folderId);
+  const target = folders.find((folder) => folder.id === targetParentId);
+  if (!source || !target) return folders;
 
   const children = new Map();
-  for (const folder of chromeFolders) {
+  for (const folder of folders) {
     if (folder.id === folderId) continue;
     if (!children.has(folder.parentId)) children.set(folder.parentId, []);
     children.get(folder.parentId).push(folder);
   }
   const siblings = children.get(targetParentId) || [];
   const anchorIndex = siblings.findIndex((folder) => folder.id === anchorId);
-  if (anchorId && anchorIndex < 0) return chromeFolders;
+  if (anchorId && anchorIndex < 0) return folders;
   siblings.splice(anchorId ? anchorIndex + Number(afterAnchor) : siblings.length, 0, {
     ...source,
     parentId: targetParentId,
@@ -1046,15 +1368,18 @@ function previewFolderOrder() {
   children.set(targetParentId, siblings);
 
   const ordered = [];
-  function walk(parentId, depth) {
+  function walk(parentId, depth, parentPath = '') {
     for (const folder of children.get(parentId) || []) {
-      ordered.push({ ...folder, depth, directSubfolders: children.get(folder.id)?.length || 0 });
-      walk(folder.id, depth + 1);
+      const path = parentPath ? `${parentPath} / ${folder.title}` : folder.path;
+      ordered.push({ ...folder, path, depth, directSubfolders: children.get(folder.id)?.length || 0 });
+      walk(folder.id, depth + 1, path);
     }
   }
   walk('0', 0);
-  return ordered.length === chromeFolders.length ? ordered : chromeFolders;
+  return ordered.length === folders.length ? ordered : folders;
 }
+
+let renderedFolders = [];
 
 function renderFoldersView() {
   populateChromeFolderSelects();
@@ -1068,57 +1393,83 @@ function renderFoldersView() {
     return;
   }
 
-  const displayFolders = previewFolderOrder();
+  const displayFolders = renderedFolders = previewFolderOrder();
+  const movedIds = new Set(folderMoveDraft?.moves.map(({ folderId }) => folderId));
   const foldersById = new Map(displayFolders.map((folder) => [folder.id, folder]));
-  const previousSiblingByParent = new Map();
+  const siblings = new Map();
+  for (const folder of displayFolders) {
+    if (!siblings.has(folder.parentId)) siblings.set(folder.parentId, []);
+    siblings.get(folder.parentId).push(folder);
+  }
+  const focusedId = document.activeElement?.closest('[data-folder-row]')?.dataset.folderRow;
+  const scroll = container.scrollTop;
   const hiddenIds = new Set();
   container.innerHTML = displayFolders
     .map((f) => {
-      const previousSibling = previousSiblingByParent.get(f.parentId);
-      previousSiblingByParent.set(f.parentId, f);
+      const peers = siblings.get(f.parentId);
+      const position = peers.indexOf(f);
+      const previousSibling = peers[position - 1];
+      const nextSibling = peers[position + 1];
       if (hiddenIds.has(f.parentId) || collapsedFolderIds.has(f.parentId)) {
         hiddenIds.add(f.id);
         return '';
       }
       const grandparent = foldersById.get(foldersById.get(f.parentId)?.parentId);
       const expanded = !collapsedFolderIds.has(f.id);
-      const padLeft = 10 + Math.min(10, f.depth || 0) * 20;
-      const levelButton = (direction, target, label) => `
-        <button type="button" class="btn btn-outline btn-sm btn-fld-level"
+      const depth = Math.min(10, f.depth || 0);
+      const icon = (name) => `<svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#${name}"></use></svg>`;
+      const counts = t('{bookmarks} 筆書籤 / {folders} 個子資料夾', { bookmarks: f.directBookmarks, folders: f.directSubfolders });
+      const levelButton = (direction, target, label, anchor = null) => `
+        <button type="button" class="folder-row-control btn-fld-level"
           data-id="${escapeHtml(f.id)}" data-direction="${direction}" data-target="${escapeHtml(target?.id || '')}"
+          data-anchor="${escapeHtml(anchor?.id || '')}"
           aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" ${target ? '' : 'disabled'}>${direction}</button>
       `;
       const actionsHtml = f.isSystem
-        ? '<span class="sys-badge">🔒 系統根目錄</span>'
+        ? `<span class="folder-root" title="${escapeHtml(t('系統根目錄'))}">${icon('lock')}<span class="visually-hidden">${escapeHtml(t('系統根目錄'))}</span></span>`
         : `
+          ${levelButton('↑', previousSibling ? foldersById.get(f.parentId) : null, t('上移'), previousSibling)}
+          ${levelButton('↓', nextSibling ? foldersById.get(f.parentId) : null, t('下移'), nextSibling)}
           ${levelButton('←', grandparent, grandparent ? `升一層到「${grandparent.path}」` : '已在最高可移動層級')}
           ${levelButton('→', previousSibling, previousSibling ? `降一層到「${previousSibling.path}」` : '上方沒有同層資料夾')}
-          <button class="btn btn-outline btn-sm btn-fld-rename" data-id="${escapeHtml(f.id)}" data-title="${escapeHtml(f.title)}">改名</button>
-          <button class="btn btn-outline btn-sm btn-fld-move" data-id="${escapeHtml(f.id)}" data-title="${escapeHtml(f.title)}">移動</button>
-          <button class="btn btn-danger-outline btn-sm btn-fld-delete" data-id="${escapeHtml(f.id)}" data-title="${escapeHtml(f.title)}" data-count="${f.directBookmarks + f.directSubfolders}">刪除</button>
+          <button type="button" class="folder-row-control btn-fld-rename" aria-label="${escapeHtml(t('改名'))}" title="${escapeHtml(t('改名'))}" data-id="${escapeHtml(f.id)}" data-title="${escapeHtml(f.title)}">${icon('edit')}</button>
+          <button type="button" class="folder-row-control btn-fld-move" aria-label="${escapeHtml(t('移動'))}" title="${escapeHtml(t('移動'))}" data-id="${escapeHtml(f.id)}" data-title="${escapeHtml(f.title)}">${icon('folder-move')}</button>
+          <button type="button" class="folder-row-control btn-fld-delete" aria-label="${escapeHtml(t('刪除'))}" title="${escapeHtml(t('刪除'))}" data-id="${escapeHtml(f.id)}" data-title="${escapeHtml(f.title)}" data-count="${f.directBookmarks + f.directSubfolders}">${icon('bin')}</button>
         `;
 
       return `
-        <div class="folder-tree-row${folderMoveDraft?.move.folderId === f.id ? ' folder-row-preview' : ''}" tabindex="0" data-folder-row="${escapeHtml(f.id)}"
-          title="${escapeHtml(f.path)}" style="padding-left:${padLeft}px">
+        <div class="folder-tree-row${movedIds.has(f.id) ? ' folder-row-preview' : ''}" tabindex="0" data-folder-row="${escapeHtml(f.id)}"
+          title="${escapeHtml(f.path)}" style="--folder-depth:${depth}" ${f.isSystem ? 'data-root' : ''}>
           <div class="folder-tree-info">
             <div class="folder-tree-title">
-              ${f.directSubfolders ? `<button type="button" class="btn btn-outline btn-xs btn-fld-toggle"
+              ${f.directSubfolders ? `<button type="button" class="folder-row-control btn-fld-toggle"
                 data-id="${escapeHtml(f.id)}" aria-expanded="${expanded}"
-                aria-label="${expanded ? '收合' : '展開'} ${escapeHtml(f.title)}">${expanded ? '▾' : '▸'}</button>` : '<span class="folder-tree-spacer"></span>'}
-              📁 ${escapeHtml(f.title)}
+                aria-label="${escapeHtml(t(expanded ? '收合 {name}' : '展開 {name}', { name: f.title }))}"
+                title="${escapeHtml(t(expanded ? '收合 {name}' : '展開 {name}', { name: f.title }))}">${icon('chevron')}</button>` : '<span class="folder-tree-spacer"></span>'}
+              <button type="button" class="link-button btn-fld-browse" data-path="${escapeHtml(f.path)}">
+                <span class="folder-card-icon">${icon('folder')}</span>
+                <span class="folder-card-copy">
+                  <span class="folder-card-name">${escapeHtml(f.title)}</span>
+                  <span class="folder-card-count">${escapeHtml(counts)}</span>
+                </span>
+              </button>
             </div>
-            <div class="muted">${f.directBookmarks} 筆書籤 / ${f.directSubfolders} 個子資料夾</div>
           </div>
           <div class="folder-tree-actions">
-            ${f.isSystem ? '' : '<span class="folder-drag-handle" draggable="true" title="按住並拖曳以調整同層順序">⠿</span>'}
+            ${f.isSystem ? '' : '<span class="folder-drag-handle" draggable="true" title="按住並拖曳以調整同層順序"><svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#grip"></use></svg></span>'}
             ${actionsHtml}
           </div>
         </div>
       `;
     })
     .join('');
+  container.scrollTop = scroll;
+  const rows = [...container.querySelectorAll('[data-folder-row]')];
+  if (focusedId) rows.find((row) => row.dataset.folderRow === focusedId)?.focus({ preventScroll: true });
 
+  container.querySelectorAll('.btn-fld-browse').forEach((button) => {
+    button.addEventListener('click', () => browseFolderCategory(button.dataset.path));
+  });
   container.querySelectorAll('.btn-fld-toggle').forEach((button) => {
     button.addEventListener('click', () => {
       const { id } = button.dataset;
@@ -1128,18 +1479,34 @@ function renderFoldersView() {
         .find((element) => element.dataset.id === id)?.focus();
     });
   });
+  function moveFromButton(button) {
+    const anchor = foldersById.get(button.dataset.anchor);
+    requestFolderMove(button.dataset.id, button.dataset.target, anchor
+      ? { folder: anchor, after: button.dataset.direction === '↓' } : null);
+  }
   container.querySelectorAll('.btn-fld-level').forEach((button) => {
-    button.addEventListener('click', () => requestFolderMove(button.dataset.id, button.dataset.target));
+    button.addEventListener('click', () => moveFromButton(button));
   });
-  container.querySelectorAll('[data-folder-row]').forEach((row) => {
+  rows.forEach((row, index) => {
     row.addEventListener('keydown', (event) => {
-      if (event.target !== row || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-      const direction = { ArrowLeft: '←', ArrowRight: '→' }[event.key];
+      if (event.target !== row || event.repeat || event.metaKey || event.altKey || event.shiftKey) return;
+      if (event.ctrlKey && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
+        event.preventDefault();
+        rows[index + (event.key === 'ArrowUp' ? -1 : 1)]?.focus();
+        return;
+      }
+      if (event.ctrlKey) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        row.querySelector(event.key === 'Enter' ? '.btn-fld-browse' : '.btn-fld-toggle')?.click();
+        return;
+      }
+      const direction = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' }[event.key];
       if (!direction) return;
       const button = row.querySelector(`[data-direction="${direction}"]:enabled`);
       if (!button) return;
       event.preventDefault();
-      requestFolderMove(button.dataset.id, button.dataset.target);
+      moveFromButton(button);
     });
   });
 
@@ -1159,17 +1526,12 @@ function renderFoldersView() {
   });
 
   container.querySelectorAll('.btn-fld-move').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (folderMoveDraft || folderLevelMovePending) {
-        showToast('請先儲存或取消目前的移動預覽');
-        return;
-      }
-      folderPickerSource = chromeFolders.find((folder) => folder.id === btn.dataset.id);
-      if (!folderPickerSource) return;
-      $('folderPickerTitle').textContent = `將「${folderPickerSource.title}」移到哪裡？`;
-      $('folderPickerSearch').value = '';
-      renderFolderPicker();
-      $('folderPicker').showModal();
+    btn.addEventListener('click', async () => {
+      if (folderLevelMovePending) return;
+      const source = foldersById.get(btn.dataset.id);
+      if (!source) return;
+      const destination = await pickFolder(`將「${source.path}」移到哪裡？`, source);
+      if (destination) requestFolderMove(source.id, destination.id);
     });
   });
 
@@ -1191,6 +1553,7 @@ function renderFoldersView() {
 }
 
 $('btnRefreshFolders').addEventListener('click', async () => {
+  if (folderLevelMovePending) return;
   await refreshChromeFolders();
   renderFoldersView();
   showToast('已重新整理瀏覽器資料夾樹');
@@ -1235,7 +1598,29 @@ $('btnCreateBookmark').addEventListener('click', async () => {
   $(id).addEventListener('input', updateSyncPreview);
 });
 
+function confirmBrowserReplacement(plan, path) {
+  const dialog = $('replaceBookmarksDialog');
+  const confirmed = $('replaceBackupConfirmed');
+  const button = $('confirmBrowserReplacement');
+  confirmed.checked = false;
+  confirmed.disabled = true;
+  button.disabled = true;
+  dialog.returnValue = 'cancel';
+  $('replaceBookmarksSummary').textContent = `建立 ${plan.count} 筆新版書籤至「${path}」，再移除目前瀏覽器中的 ${plan.oldBookmarkCount} 筆可替換舊書籤。`;
+  $('downloadBrowserBackup').onclick = () => {
+    downloadFile(plan.backupHtml, 'text/html;charset=utf-8', `browser-bookmarks-before-replace-${Date.now()}.html`);
+    confirmed.disabled = false;
+  };
+  confirmed.onchange = () => { button.disabled = !confirmed.checked; };
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'replace' && confirmed.checked), { once: true });
+    dialog.showModal();
+  });
+}
+
+$('syncActionMode').addEventListener('change', updateSyncPreview);
 $('btnRunSyncToChrome').addEventListener('click', async () => {
+  if (folderLevelMovePending) return;
   const targetParentId = $('syncTargetParent').value;
   const newRootFolderName = $('syncNewRootName').value.trim();
   const filterMode = $('syncFilterMode').value;
@@ -1243,32 +1628,54 @@ $('btnRunSyncToChrome').addEventListener('click', async () => {
   const groupBy = $('syncGroupBy').value;
   const actionMode = $('syncActionMode').value;
 
-  const targets = filterItems(state.records || [], filterMode, categoryFilter);
-  if (targets.length === 0) return showToast('沒有符合條件的書籤可寫回瀏覽器');
-
-  const modeDesc = actionMode === 'copy_new' ? '複製建立（保留原書籤不動）' : '移動現有書籤並補建外部匯入書籤';
-  if (!confirm(`即將把 ${targets.length} 筆書籤以「${modeDesc}」寫回瀏覽器書籤，確定執行嗎？`)) return;
-
   const btn = $('btnRunSyncToChrome');
+  if (btn.disabled) return;
   btn.disabled = true;
-  btn.textContent = '⏳ 正在寫回瀏覽器書籤...';
+  btn.textContent = ' 正在寫回瀏覽器書籤...';
   try {
-    const data = await sendBg(MSG_TYPE.SYNC_TO_CHROME_BOOKMARKS, {
+    const options = {
       targetParentId,
       newRootFolderName,
       filterMode,
       categoryFilter,
       groupBy,
       actionMode,
-    });
+      categoryPaths: groupBy === 'category'
+        ? Object.fromEntries(reconcileCategoryTree(currentCategoryNames(), categoryTreeState.saved)
+          .map(({ name }, _, rows) => [name, categoryPath(rows, name)]))
+        : undefined,
+    };
+    const plan = await sendBg(MSG_TYPE.SYNC_TO_CHROME_BOOKMARKS, { ...options, previewOnly: true });
+    if (actionMode === 'replace_all') {
+      const path = `${plan.path} / ${newRootFolderName || '整理後書籤'}`;
+      if (!await confirmBrowserReplacement(plan, path)) return;
+      btn.textContent = '正在建立新版並替換舊書籤…';
+      const data = await sendBg(MSG_TYPE.SYNC_TO_CHROME_BOOKMARKS, {
+        ...options, previewToken: plan.token, replacementConfirmation: '替換全部書籤',
+      });
+      chromeFolders = data.folders || chromeFolders;
+      applyFullState(data);
+      const result = data.completed
+        ? `全量替換完成，已建立 ${data.createdBookmarks} 筆新版書籤。`
+        : `替換未完整完成，已建立 ${data.createdBookmarks} 筆新版書籤。 ${data.failures.map(({ title, reason }) => `${title}：${reason}`).join('；')}`;
+      $('syncPreviewBox').textContent = result;
+      showToast(result);
+      return;
+    }
+    const modeDesc = actionMode === 'copy_new' ? '複製建立，可能產生副本' : '移動現有書籤並補建外部匯入書籤';
+    const path = newRootFolderName ? `${plan.path} / ${newRootFolderName}` : plan.path;
+    if (!confirm(`套用 ${plan.count} 筆至「${path}」？\n${groupBy === 'folder' ? '保留原始路徑' : '依分類分組'}；${modeDesc}。此操作無法一鍵復原，可先取消並備份。`)) return;
+    const data = await sendBg(MSG_TYPE.SYNC_TO_CHROME_BOOKMARKS, { ...options, previewToken: plan.token });
     chromeFolders = data.folders || chromeFolders;
     applyFullState(data);
-    showToast(`寫回完成！新建 ${data.createdFolders} 個資料夾、移動 ${data.movedCount} 筆、新建 ${data.createdBookmarks} 筆書籤`);
+    const result = `移動 ${data.movedCount} 筆，新增 ${data.createdBookmarks} 筆，失敗 ${data.failures?.length || 0} 筆。`;
+    $('syncPreviewBox').textContent = result + (data.failures || []).map(({ title, reason }) => ` ${title}：${reason}`).join('；');
+    showToast(result);
   } catch (err) {
     showToast(`寫回失敗：${err.message}`);
   } finally {
     btn.disabled = false;
-    btn.textContent = '🚀 立即寫回瀏覽器書籤';
+    btn.textContent = '預覽並套用至瀏覽器';
   }
 });
 
@@ -1288,7 +1695,7 @@ function renderCleanupTable() {
   const tbody = $('cleanupTbody');
 
   if (items.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:36px;color:#64748b">目前此篩選條件下無任何失效或異常連結 🎉</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="muted" style="text-align:center;padding:36px">目前此篩選條件下無任何失效或異常連結 <svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#check"></use></svg></td></tr>';
     $('chkCleanupAll').checked = false;
     return;
   }
@@ -1297,9 +1704,9 @@ function renderCleanupTable() {
     .map((rec) => {
       const meta = CHECK_RESULT_META[rec.check_result] || CHECK_RESULT_META.DEAD_UNREACHABLE;
       const checked = cleanupSelectedIds.has(rec.id) ? 'checked' : '';
-      const srcBadge = rec.source === 'chrome_bookmarks' ? '🌐 瀏覽器書籤' : '📂 HTML 匯入';
+      const srcBadge = rec.source === 'chrome_bookmarks' ? '<svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#globe"></use></svg> 瀏覽器書籤' : '<svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#folder"></use></svg> HTML 匯入';
       const wbLink = rec.wayback_fallback_url
-        ? `<div style="margin-top:4px"><a href="${escapeHtml(rec.wayback_fallback_url)}" target="_blank" rel="noopener" style="color:#7c3aed;font-size:12px">🕰️ Wayback Machine 歷史快照存檔</a></div>`
+        ? `<div style="margin-top:4px"><a class="wayback-link" href="${escapeHtml(rec.wayback_fallback_url)}" target="_blank" rel="noopener"><svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#clock"></use></svg> Wayback Machine 歷史快照存檔</a></div>`
         : '';
 
       return `
@@ -1313,16 +1720,16 @@ function renderCleanupTable() {
           </td>
           <td class="col-folder">
             <div class="muted">${srcBadge}</div>
-            <div class="muted" style="margin-top:2px">📁 ${escapeHtml(rec.folder_path)}</div>
+            <div class="muted" style="margin-top:2px"><svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#folder"></use></svg> ${escapeHtml(rec.folder_path)}</div>
           </td>
           <td class="col-status">
-            <span class="status-pill" style="background:${meta.color}1a;color:${meta.color}" title="${escapeHtml(meta.hint)} (${escapeHtml(rec.check_result)})">${meta.badge} ${escapeHtml(meta.label)}</span>
+            <span class="status-pill" data-check-result="${escapeHtml(rec.check_result)}" title="${escapeHtml(t(meta.hint))} (${escapeHtml(rec.check_result)})">${escapeHtml(t(meta.label))}</span>
             <div class="muted" style="margin-top:3px">${escapeHtml(meta.hint)}</div>
           </td>
           <td class="col-actions">
             <div class="row-actions">
               <button class="btn btn-outline btn-sm btn-cl-edit" data-id="${escapeHtml(rec.id)}">檢視</button>
-              <button class="btn btn-ghost btn-sm btn-cl-recheck" data-id="${escapeHtml(rec.id)}" title="重新檢測">🔄</button>
+              <button class="btn btn-ghost btn-sm btn-cl-recheck" data-id="${escapeHtml(rec.id)}" title="重新檢測"><svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#refresh"></use></svg></button>
             </div>
           </td>
         </tr>
@@ -1395,54 +1802,141 @@ $('cleanupBtnDeleteDb').addEventListener('click', async () => {
 });
 
 $('cleanupBtnDeleteChrome').addEventListener('click', async () => {
+  const button = $('cleanupBtnDeleteChrome');
+  if (button.disabled) return;
   const ids = [...cleanupSelectedIds];
   if (!ids.length) return showToast('請先勾選要清理的項目');
-  if (!confirm(`警告：確定要將這 ${ids.length} 筆失效連結從「瀏覽器書籤」與本機資料庫同步永久移除嗎？`)) return;
-  const data = await sendBg(MSG_TYPE.DELETE_FROM_CHROME_BOOKMARKS, { ids });
-  cleanupSelectedIds.clear();
-  applyFullState(data);
-  showToast(`已移除 ${data.deleted} 筆紀錄（其中 ${data.removedFromChrome} 筆已同步自瀏覽器書籤刪除）`);
+  const linked = state.records.filter((record) => cleanupSelectedIds.has(record.id) && record.chrome_bookmark_id).length;
+  if (!linked) return showToast('所選記錄未連結瀏覽器書籤，可改用「從工作台移除」');
+  if (!confirm(`所選 ${ids.length} 筆中有 ${linked} 筆已連結瀏覽器書籤。要永久刪除這些實際書籤嗎？此操作無法復原，可先取消並備份。`)) return;
+  button.disabled = true;
+  try {
+    const data = await sendBg(MSG_TYPE.DELETE_FROM_CHROME_BOOKMARKS, { ids });
+    cleanupSelectedIds = new Set(data.failures.map(({ id }) => id));
+    applyFullState(data);
+    $('cleanupActionResult').textContent = `已刪除 ${data.removedFromChrome} 筆；未刪除 ${data.failures.length} 筆。 ${[...new Set(data.failures.map(({ reason }) => reason))].join('、')}`;
+  } catch (error) {
+    $('cleanupActionResult').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
 });
 
 // ============================================================
 // Import / Scan / Export / Settings / Drawer Handlers
 // ============================================================
+function beginImport(mode) {
+  if (importBusy) return false;
+  if (state.job?.status === 'running' || state.job?.activeUrls?.length) {
+    showToast('請先暫停檢測並等候目前請求結束，再匯入書籤');
+    return false;
+  }
+  if (mode === 'replace' && state.records.length) {
+    if (!confirm('取代會清除目前的工作台書籤，不會刪除瀏覽器書籤。可先取消並從「匯出／匯入報表」備份 JSON。要繼續嗎？')) return false;
+    if (!confirm('確認取代全部工作台書籤？此操作無法復原。')) return false;
+  }
+  importBusy = true;
+  $('importResultText').textContent = '正在匯入…';
+  $('importResult').classList.remove('hidden');
+  $('importStartScan').disabled = true;
+  $('importBrowse').disabled = true;
+  return true;
+}
+
+function finishImport(message, success) {
+  importBusy = false;
+  switchView('all');
+  $('importResultText').textContent = message;
+  $('importStartScan').disabled = !success || !state.records.some((record) => record.check_result === CHECK_RESULT.UNCHECKED);
+  $('importBrowse').disabled = false;
+}
+
+$('quickStartButton').addEventListener('click', () => switchView('home'));
+$('homeExportBookmarks').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const tree = await chrome.bookmarks.getTree();
+    const now = new Date();
+    const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('_');
+    await downloadFile(exportBrowserTree(tree), 'text/html;charset=utf-8', `bookmarks_${date}.html`);
+  } catch (error) {
+    showToast(t('無法下載書籤 HTML：{message}', { message: error.message }));
+  } finally {
+    button.disabled = false;
+  }
+});
+$('homeCopyPrompt').addEventListener('click', async () => {
+  const prompt = $('homeAiPrompt');
+  try {
+    await navigator.clipboard.writeText(prompt.textContent.trim());
+    showToast(t('已複製分類提示詞'));
+  } catch {
+    prompt.closest('details').open = true;
+    showToast(t('請選取並複製提示詞'));
+  }
+});
+$('homeOpenBookmarkManager').addEventListener('click', async () => {
+  const url = /\bEdg\//.test(navigator.userAgent) ? 'edge://favorites/' : 'chrome://bookmarks/';
+  try {
+    await chrome.tabs.create({ url });
+  } catch {
+    showToast(t('請從瀏覽器選單開啟書籤管理員'));
+  }
+});
+$('welcomeReadBookmarks').addEventListener('click', handleBrowserImport);
+$('welcomeImportFile').addEventListener('click', () => switchView('tasks'));
+$('globalScan').addEventListener('click', () => switchView('tasks'));
+$('importStartScan').addEventListener('click', async () => {
+  $('importStartScan').disabled = true;
+  await startScan();
+});
+$('importBrowse').addEventListener('click', () => {
+  $('importResult').classList.add('hidden');
+  switchView('all');
+});
+
 async function handleHtmlImport(file) {
   if (!file) return;
+  const mergeMode = $('browserHtmlImportMode').value;
+  if (!beginImport(mergeMode)) return;
   try {
     const html = await file.text();
-    const rawMode = $('importMergeMode')?.value || 'replace';
-    const mergeMode = rawMode === 'append' ? 'append' : 'replace';
+    if (!html.trim()) throw new Error('檔案是空的，請選擇瀏覽器匯出的 HTML 書籤檔');
     const data = await sendBg(MSG_TYPE.IMPORT_BOOKMARKS_HTML, { html, fileName: file.name, mergeMode });
     selectedIds.clear();
     cleanupSelectedIds.clear();
     applyFullState(data);
-    showToast(`已匯入 ${file.name}（目前共 ${data.records.length} 筆書籤），可開始批次檢測`);
+    finishImport(`已從 ${file.name} 匯入 ${data.importedCount} 筆，目前工作台共 ${data.records.length} 筆書籤。`, true);
   } catch (err) {
-    showToast(`匯入失敗：${err.message}`);
+    finishImport(`匯入失敗：${err.message}`, false);
   }
 }
 
 async function handleBrowserImport() {
+  const mergeMode = !state.records.length ? 'replace' : $('browserHtmlImportMode').value;
+  if (!beginImport(mergeMode)) return;
   try {
-    const rawMode = $('importMergeMode')?.value || 'replace';
-    const mergeMode = rawMode === 'append' ? 'append' : 'replace';
     const data = await sendBg(MSG_TYPE.IMPORT_BROWSER_BOOKMARKS, { mergeMode });
     selectedIds.clear();
     cleanupSelectedIds.clear();
     applyFullState(data);
-    showToast(`已直接讀取瀏覽器書籤（共 ${data.records.length} 筆）`);
+    const merged = data.mergedDuplicateCount ? `合併工作台重複記錄 ${data.mergedDuplicateCount} 筆，` : '';
+    const ignored = data.ignoredCount ? `，依網址格式及去重設定略過 ${data.ignoredCount} 筆` : '';
+    finishImport(`本次讀取 ${data.readCount} 筆瀏覽器書籤，新增 ${data.importedCount} 筆，已在工作台 ${data.alreadyPresentCount} 筆${ignored}；${merged}目前工作台共 ${data.records.length} 筆。`, true);
   } catch (err) {
-    showToast(`讀取失敗：${err.message}`);
+    finishImport(`讀取失敗：${err.message}`, false);
   }
 }
 
 async function handleStructuredDataImport(file, mergeModeOverride = null) {
   if (!file) return;
+  const mergeMode = mergeModeOverride || $('importMergeMode')?.value || 'merge_update';
+  if (!beginImport(mergeMode)) return;
   try {
     const text = await file.text();
+    if (!text.trim()) throw new Error('檔案是空的，請重新選擇 CSV 或 JSON 報表');
     const isCsv = /\.csv$/i.test(file.name) || (file.type && file.type.includes('csv'));
-    const mergeMode = mergeModeOverride || $('importMergeMode')?.value || 'merge_update';
 
     const data = isCsv
       ? await sendBg(MSG_TYPE.IMPORT_BOOKMARKS_CSV, { csvText: text, fileName: file.name, mergeMode })
@@ -1464,9 +1958,14 @@ async function handleStructuredDataImport(file, mergeModeOverride = null) {
       data.updatedCount > 0 || data.insertedCount > 0
         ? `更新 ${data.updatedCount || 0} 筆、新增 ${data.insertedCount || 0} 筆`
         : `共 ${data.importedCount} 筆`;
-    showToast(`✅ 已匯入 ${file.name}（${detail}）${cfgNote}`);
+    const conflicts = data.conflicts || [];
+    const conflictNote = conflicts.length
+      ? `；略過 ${conflicts.length} 筆配對衝突。 ${conflicts.slice(0, 3).map(({ title, reason }) => `${title}：${reason}`).join('；')}${conflicts.length > 3 ? '…' : ''}`
+      : '';
+    finishImport(`已處理 ${file.name}（${detail}）${cfgNote}${conflictNote}`, true);
   } catch (err) {
-    showToast(`匯入失敗：${err.message}`);
+    closeExportModal();
+    finishImport(`匯入失敗：${err.message}`, false);
   }
 }
 
@@ -1498,9 +1997,13 @@ async function startScan() {
   }
 }
 async function pauseScan() {
-  await sendBg(MSG_TYPE.PAUSE_SCAN);
-  await refreshAll();
-  showToast('檢測已暫停並保存斷點');
+  try {
+    await sendBg(MSG_TYPE.PAUSE_SCAN);
+    await refreshAll();
+    showToast(state.job?.activeUrls?.length ? '已停止排入新項目，正在等待進行中的請求結束' : '已暫停並保存進度');
+  } catch (error) {
+    showToast(error.message);
+  }
 }
 async function resumeScan() {
   try {
@@ -1523,16 +2026,26 @@ $('bannerBtnResume').addEventListener('click', resumeScan);
 $('bannerBtnGoTasks').addEventListener('click', () => switchView('tasks'));
 
 $('taskBtnReset').addEventListener('click', async () => {
-  if (!confirm('確定要清空 IndexedDB 內所有書籤資料與檢測進度嗎？')) return;
-  const data = await sendBg(MSG_TYPE.RESET_ALL_DATA);
-  selectedIds.clear();
-  cleanupSelectedIds.clear();
-  applyFullState(data);
-  showToast('已清空本機資料庫');
+  if (!confirm('清空工作台會移除工作台書籤與檢測進度，瀏覽器書籤和設定會保留。可先取消並匯出 JSON 備份。')) return;
+  if (!confirm('確認清空工作台？此操作無法復原。')) return;
+  try {
+    const data = await sendBg(MSG_TYPE.RESET_ALL_DATA);
+    selectedIds.clear();
+    cleanupSelectedIds.clear();
+    applyFullState(data);
+    showToast('已清空工作台書籤與檢測進度');
+  } catch (error) {
+    showToast(error.message);
+  }
 });
 
 // Export Modal
-function openExportModal() {
+function openExportModal(scope = 'all') {
+  $('expRecordScope').value = scope;
+  if (scope === 'selected') {
+    $('expFilterMode').value = 'all';
+    $('expCategoryFilter').value = 'all';
+  }
   $('exportModalBackdrop').classList.remove('hidden');
   $('exportModal').classList.remove('hidden');
 }
@@ -1541,24 +2054,29 @@ function closeExportModal() {
   $('exportModal').classList.add('hidden');
 }
 
-$('topBtnOpenExport').addEventListener('click', openExportModal);
+$('topBtnOpenExport').addEventListener('click', () => openExportModal());
 $('btnCloseExportModal').addEventListener('click', closeExportModal);
 $('exportModalBackdrop').addEventListener('click', closeExportModal);
 
 document.querySelectorAll('.export-tile').forEach((btn) => {
   btn.addEventListener('click', async () => {
     if (state.records.length === 0) return showToast('目前沒有可匯出的書籤資料');
+    const scope = $('expRecordScope').value;
+    const ids = scope === 'selected' ? [...selectedIds]
+      : scope === 'filtered' ? getFilteredAndSortedRecords().map(({ id }) => id) : undefined;
+    if (ids && !ids.length) return showToast('所選範圍沒有可匯出的書籤');
     try {
       const { content, mimeType, filename } = await sendBg(MSG_TYPE.EXPORT_DATA, {
         format: btn.dataset.exportFormat,
         filterMode: $('expFilterMode').value,
+        ids,
         categoryFilter: $('expCategoryFilter').value,
         groupBy: $('expGroupBy').value,
         includeWorkspaceConfig: Boolean($('expIncludeWorkspaceConfig')?.checked),
       });
       downloadFile(content, mimeType, filename);
       closeExportModal();
-      showToast(`已匯出 ${filename}`);
+      showToast(`已開始下載 ${filename}`);
     } catch (err) {
       showToast(`匯出失敗：${err.message}`);
     }
@@ -1567,17 +2085,19 @@ document.querySelectorAll('.export-tile').forEach((btn) => {
 
 // Record Detail Drawer
 function openDrawer(id) {
+  if (drawerBusy || (!$('recordDrawer').classList.contains('hidden') && drawerDirty() &&
+      !confirm('尚有未儲存變更。要放棄並開啟書籤嗎？'))) return;
   const rec = state.records.find((r) => r.id === id);
   if (!rec) return;
   const meta = CHECK_RESULT_META[rec.check_result] || CHECK_RESULT_META.UNCHECKED;
 
   $('edId').value = rec.id;
-  $('edStatusBadge').textContent = `${meta.badge} ${meta.label}（${meta.hint}）`;
-  $('edStatusBadge').style.color = meta.color;
+  $('edStatusBadge').textContent = `${t(meta.label)} · ${t(meta.hint)}`;
+  $('edStatusBadge').dataset.checkResult = rec.check_result;
   $('edHttpStatus').textContent = `HTTP ${rec.http_status || 0}`;
-  $('edPageTitle').textContent = rec.page_title || '（無）';
-  $('edSource').textContent = rec.source === 'chrome_bookmarks' ? '瀏覽器現有書籤' : '外部 HTML 匯入';
-  $('edCheckedAt').textContent = rec.checked_at || '尚未檢測';
+  $('edPageTitle').textContent = rec.page_title || t('（無）');
+  $('edSource').textContent = t(rec.source === 'chrome_bookmarks' ? '瀏覽器現有書籤' : '外部 HTML 匯入');
+  $('edCheckedAt').textContent = rec.checked_at || t('尚未檢測');
 
   $('edOrigUrl').textContent = rec.original_url;
   $('edOrigUrl').href = rec.original_url;
@@ -1592,7 +2112,7 @@ function openDrawer(id) {
   $('edWaybackRow').classList.toggle('hidden', !rec.wayback_fallback_url);
   if (rec.wayback_fallback_url) $('edWaybackUrl').href = rec.wayback_fallback_url;
 
-  $('edSummary').textContent = rec.extracted_summary || '（無摘要內容）';
+  $('edSummary').textContent = rec.extracted_summary || t('（無摘要內容）');
   $('edTitle').value = rec.bookmark_title || '';
   $('edUrl').value = rec.original_url || '';
   $('edFolder').value = rec.folder_path || '未分類';
@@ -1600,23 +2120,57 @@ function openDrawer(id) {
   $('edTags').value = (rec.tags || []).join(', ');
   $('edNotes').value = rec.notes || '';
   $('edSyncChromeRow').classList.toggle('hidden', !rec.chrome_bookmark_id);
-  $('edSyncChrome').checked = Boolean(rec.chrome_bookmark_id);
+  $('edSyncChrome').checked = false;
 
+  drawerTrigger = document.activeElement;
+  drawerBaseline = drawerFingerprint();
+  updateDrawerSave();
   $('drawerBackdrop').classList.remove('hidden');
   $('recordDrawer').classList.remove('hidden');
+  $('edTitle').focus();
 }
 
-function closeDrawer() {
+function drawerFingerprint() {
+  return JSON.stringify([
+    ...['edTitle', 'edUrl', 'edFolder', 'edCategory', 'edTags', 'edNotes'].map((id) => $(id).value),
+    $('edSyncChrome').checked,
+  ]);
+}
+
+function drawerDirty() {
+  return drawerFingerprint() !== drawerBaseline;
+}
+
+function updateDrawerSave() {
+  $('btnDrawerSave').disabled = drawerBusy || !drawerDirty();
+}
+
+function closeDrawer(force = false) {
+  if (force !== true && (drawerBusy || (drawerDirty() && !confirm('要放棄未儲存的變更嗎？')))) return;
   $('drawerBackdrop').classList.add('hidden');
   $('recordDrawer').classList.add('hidden');
+  drawerTrigger?.focus();
 }
 $('btnCloseDrawer').addEventListener('click', closeDrawer);
 $('drawerBackdrop').addEventListener('click', closeDrawer);
+$('recordDrawer').addEventListener('input', updateDrawerSave);
+$('recordDrawer').addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeDrawer();
+});
+window.addEventListener('beforeunload', (event) => {
+  if (!folderMoveDraft && ($('recordDrawer').classList.contains('hidden') || !drawerDirty())) return;
+  event.preventDefault();
+  event.returnValue = '';
+});
 
 $('btnDrawerSave').addEventListener('click', async () => {
+  if (drawerBusy || !drawerDirty()) return;
   const id = $('edId').value;
-  const tags = $('edTags').value.split(/[,，]/).map((t) => t.trim()).filter(Boolean);
-  const data = await sendBg(MSG_TYPE.UPDATE_RECORD, {
+  const tags = normalizeTags([$('edTags').value]);
+  drawerBusy = true;
+  updateDrawerSave();
+  try {
+    const data = await sendBg(MSG_TYPE.UPDATE_RECORD, {
     id,
     syncToChrome: Boolean($('edSyncChrome')?.checked),
     patch: {
@@ -1628,15 +2182,26 @@ $('btnDrawerSave').addEventListener('click', async () => {
       notes: $('edNotes').value,
     },
   });
-  applyFullState(data);
-  closeDrawer();
-  showToast('已儲存變更');
+    applyFullState(data);
+    closeDrawer(true);
+    showToast(data.browserSync === 'failed' || data.browserSync === 'unlinked'
+      ? '已儲存工作台變更，瀏覽器書籤未更新'
+      : '已儲存變更');
+  } catch (error) {
+    showToast(`儲存失敗：${error.message}`);
+  } finally {
+    drawerBusy = false;
+    updateDrawerSave();
+  }
 });
 
 $('btnDrawerMoveFolder').addEventListener('click', async () => {
   const id = $('edId').value;
-  const targetFolderId = $('edMoveFolderSelect').value;
-  if (!id || !targetFolderId) return showToast('請先選擇目標瀏覽器資料夾');
+  if (!id || drawerBusy) return;
+  if (drawerDirty()) return showToast('請先儲存或放棄書籤編輯，再移動資料夾');
+  const destination = await pickFolder(`選擇目的地（目前：${$('edFolder').value}）`);
+  const targetFolderId = destination?.id;
+  if (!destination || !confirm(`將這筆書籤移至「${destination.path}」？這會修改瀏覽器書籤位置。`)) return;
   try {
     const data = await sendBg(MSG_TYPE.MOVE_RECORDS_TO_FOLDER, { ids: [id], targetFolderId });
     chromeFolders = data.folders || chromeFolders;
@@ -1792,7 +2357,7 @@ chrome.runtime.onMessage.addListener((message) => {
   state.settings = payload.settings || state.settings;
 
   if (prevStatus === 'running' && state.job?.status === 'completed') {
-    showToast(`✅ 【${state.job.runLabel || '批次檢測'}】已完成！（共 ${state.job.batchCompleted || state.job.checkedCount} 筆）`);
+    showToast(` 【${state.job.runLabel || '批次檢測'}】已完成！（共 ${state.job.batchCompleted || state.job.checkedCount} 筆）`);
   }
 
   if (payload.updatedRecord) {

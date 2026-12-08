@@ -5,6 +5,40 @@
 
 const SYSTEM_ROOT_IDS = new Set(['0', '1', '2', '3']);
 
+export function planBrowserBookmarkImport(existing, incoming) {
+  const keyFor = (record) => record.chrome_bookmark_id && JSON.stringify([
+    String(record.chrome_bookmark_id), record.original_url,
+  ]);
+  const incomingKeys = new Set(incoming.map(keyFor).filter(Boolean));
+  const matches = new Set();
+  const unique = new Map();
+  const duplicateIds = new Set();
+
+  for (const record of existing) {
+    const key = keyFor(record);
+    if (!key || !incomingKeys.has(key)) continue;
+    matches.add(key);
+    const fingerprint = JSON.stringify([
+      key, record.bookmark_title, record.folder_path, record.category, Boolean(record.category_locked),
+      [...(record.tags || [])].sort(), record.notes || '',
+    ]);
+    const previous = unique.get(fingerprint);
+    if (!previous) {
+      unique.set(fingerprint, record);
+    } else if ((record.checked_at || '') > (previous.checked_at || '')) {
+      duplicateIds.add(previous.id);
+      unique.set(fingerprint, record);
+    } else {
+      duplicateIds.add(record.id);
+    }
+  }
+
+  return {
+    additions: incoming.filter((record) => !matches.has(keyFor(record))),
+    duplicateIds,
+  };
+}
+
 /**
  * Flatten chrome.bookmarks.getTree() into an ordered list of folder descriptors.
  */
