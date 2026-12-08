@@ -66,7 +66,9 @@
 
 ### 1. 在 Chrome / Edge 載入擴充功能
 
-下載並解壓縮 [GitHub Releases 的安裝 ZIP](https://github.com/bruce-yang-422/bookmark-audit-studio/releases/latest)，或從原始碼建置 `browser-extension/dist/`。
+一般使用請下載並解壓縮 [GitHub Releases 的安裝 ZIP](https://github.com/bruce-yang-422/bookmark-audit-studio/releases/latest)。
+
+Git 原始碼和 GitHub 的 Source code ZIP 裡，`browser-extension/dist/` 只有 `.gitkeep`。若要從原始碼安裝，先在 `browser-extension/` 執行 `npm ci` 和 `npm run build`，再選建置後的 `dist/`。
 
 1. 開啟瀏覽器前往 `chrome://extensions/`（Edge 為 `edge://extensions/`）。
 2. 開啟右上角 **「開發人員模式」**。
@@ -102,7 +104,7 @@ npm test
 
 - **常見問題排查**：
   - **系統頁面無法收藏**時，仍可從快速收藏視窗開啟完整工作台。
-  - **載入未封裝項目失敗**：確認選取的資料夾直接包含 `manifest.json` 與 `dashboard.html`。從原始碼建置時，請選 `browser-extension/dist`。
+  - **載入未封裝項目失敗**：確認選取的資料夾直接包含 `manifest.json` 與 `dashboard.html`。如果 `dist/` 只有 `.gitkeep`，請先建置，或改用 Release 安裝 ZIP。
   - **AI 整理失敗**時，請依畫面上的供應商錯誤訊息檢查系統設定中的模型、API Key 或帳戶狀態。
 - **問題回報**：如遇到新的網域停泊樣式、書籤匯入解析異常或瀏覽器相容性問題，請附上最小可重現範例建立 Issue。
 

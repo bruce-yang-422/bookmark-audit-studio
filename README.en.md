@@ -67,7 +67,9 @@ Built around a **Full-Screen Dashboard (`dashboard.html`) + Local IndexedDB + Ba
 
 ### 1. Load the extension in Chrome / Edge
 
-Download and extract the ZIP from [GitHub Releases](https://github.com/bruce-yang-422/bookmark-audit-studio/releases/latest), or build `browser-extension/dist/` from source.
+Download and extract the installation ZIP from [GitHub Releases](https://github.com/bruce-yang-422/bookmark-audit-studio/releases/latest).
+
+A Git checkout or GitHub Source code ZIP contains only `.gitkeep` in `browser-extension/dist/`. To install from source, run `npm ci` and `npm run build` from `browser-extension/`, then load the generated `dist/` folder.
 
 1. Open `chrome://extensions/` in Chrome (or `edge://extensions/` in Edge).
 2. Turn on **Developer mode** in the top-right corner.
@@ -110,7 +112,7 @@ node browser-extension/tests/run-bookmark-test.mjs --live --limit 10
 
 - **Troubleshooting**:
   - **Can't save a browser settings page**: The popup shows an explanation and still offers access to the workspace.
-  - **Load unpacked error**: Select the folder that directly contains `manifest.json` and `dashboard.html`. For source builds, select `browser-extension/dist`.
+  - **Load unpacked error**: Select the folder that directly contains `manifest.json` and `dashboard.html`. If `dist/` contains only `.gitkeep`, build from source first or use the Release installation ZIP.
   - **AI organization fails**: Check the provider error shown in the workspace, then review your model, API key, or account status.
 - **Reporting Issues**: When filing a bug report or new soft-404 pattern, please include sample HTML or reproduction steps in an issue.
 
