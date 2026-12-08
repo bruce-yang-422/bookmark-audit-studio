@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./site/styles.css?v=20261208-2" />
+  <link rel="stylesheet" href="./site/styles.css?v=20261208-3" />
 </head>
 <body>
   <!-- Header -->
@@ -88,9 +88,10 @@
           <p class="hero-lead" data-i18n="heroLead">別再讓 AI 對著已經關站的舊書籤亂分類。書籤檢測分類工作室結合「隨手收藏小視窗」與「全螢幕整理工作台」，所有資料留在自己電腦裡，幫你揪出失效或過期網站、自動整理前 300 字重點摘要、安心預覽資料夾搬移，還可搭配本機規則或自己的 Gemini、OpenAI、Claude 金鑰輔助分類。</p>
 
           <div class="hero-cta">
-            <a href="#install" class="btn btn-primary" data-i18n="ctaInstall">立即安裝使用</a>
+            <a href="https://github.com/bruce-yang-422/bookmark-audit-studio/releases/download/v1.0.0/bookmark-audit-studio-1.0.0.zip" class="btn btn-primary" data-i18n="ctaDownloadZip">下載 v1.0.0 擴充套件 (ZIP)</a>
+            <a href="#install" class="btn btn-secondary" data-i18n="ctaInstall">立即安裝使用</a>
             <a href="#demo-workspace" class="btn btn-secondary" data-i18n="ctaDemo">體驗工作台與小視窗</a>
-            <a href="https://github.com/bruce-yang-422/bookmark-audit-studio" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" data-i18n="ctaGithub">查看開源程式碼</a>
+            <a href="https://github.com/bruce-yang-422/bookmark-audit-studio/releases" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" data-i18n="ctaReleases">GitHub Releases</a>
           </div>
 
           <div class="trust-strip" role="list">
@@ -721,6 +722,18 @@
           <p data-i18n="installSub">支援 Google Chrome 與 Microsoft Edge，可直接載入編譯好的 dist 資料夾，也能自己從原始碼建置。</p>
         </div>
 
+        <div class="download-banner">
+          <div class="download-banner-info">
+            <span class="chrome-badge">v1.0.0 · ZIP</span>
+            <h3 data-i18n="dlTitle">直接下載首發版 v1.0.0 安裝包</h3>
+            <p data-i18n="dlDesc">免安裝 Node.js！下載 ZIP 並解壓縮後，直接依照下方步驟在 Chrome 或 Edge 載入解壓後的資料夾即可開始使用。</p>
+          </div>
+          <div class="download-banner-actions">
+            <a href="https://github.com/bruce-yang-422/bookmark-audit-studio/releases/download/v1.0.0/bookmark-audit-studio-1.0.0.zip" class="btn btn-primary" data-i18n="dlBtnZip">下載 bookmark-audit-studio-1.0.0.zip</a>
+            <a href="https://github.com/bruce-yang-422/bookmark-audit-studio/releases" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" data-i18n="dlBtnReleases">查看全部版本 (Releases)</a>
+          </div>
+        </div>
+
         <div class="install-shell">
           <div class="tab-bar" role="tablist" aria-label="Installation modes">
             <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="tab-load" data-i18n="tabLoad">1. 在 Chrome / Edge 安裝</button>
@@ -937,6 +950,7 @@ npm test</code></pre>
         <p class="footer-note" data-i18n="footerNote">開源免費的 Chrome / Edge 本機書籤檢測、摘要與整理工具，採用 MIT 授權。</p>
       </div>
       <div class="footer-links">
+        <a href="https://github.com/bruce-yang-422/bookmark-audit-studio/releases" target="_blank" rel="noopener noreferrer" data-i18n="footerReleases">下載版本</a>
         <a href="https://github.com/bruce-yang-422/bookmark-audit-studio" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="./README.md">README</a>
         <a href="./docs/產品定位與行銷企劃書.md" data-i18n="docPitch">產品定位企劃</a>
@@ -949,20 +963,20 @@ npm test</code></pre>
   </footer>
 
   <!-- Showcase i18n bundles & app script -->
-  <script defer src="./site/i18n/registry.js?v=20261208-2"></script>
-  <script defer src="./site/i18n/zh-TW.js?v=20261208-2"></script>
-  <script defer src="./site/i18n/en.js?v=20261208-2"></script>
-  <script defer src="./site/i18n/id.js?v=20261208-2"></script>
-  <script defer src="./site/i18n/vi.js?v=20261208-2"></script>
-  <script defer src="./site/i18n/th.js?v=20261208-2"></script>
-  <script defer src="./site/i18n/ja.js?v=20261208-2"></script>
-  <script defer src="./site/i18n/ko.js?v=20261208-2"></script>
-  <script defer src="./site/i18n/zh-CN.js?v=20261208-2"></script>
-  <script defer src="./site/i18n/de.js?v=20261208-2"></script>
-  <script defer src="./site/i18n/fr.js?v=20261208-2"></script>
-  <script defer src="./site/i18n/es.js?v=20261208-2"></script>
-  <script defer src="./site/i18n/pt-BR.js?v=20261208-2"></script>
-  <script defer src="./site/i18n/pt-PT.js?v=20261208-2"></script>
-  <script defer src="./site/app.js?v=20261208-2"></script>
+  <script defer src="./site/i18n/registry.js?v=20261208-3"></script>
+  <script defer src="./site/i18n/zh-TW.js?v=20261208-3"></script>
+  <script defer src="./site/i18n/en.js?v=20261208-3"></script>
+  <script defer src="./site/i18n/id.js?v=20261208-3"></script>
+  <script defer src="./site/i18n/vi.js?v=20261208-3"></script>
+  <script defer src="./site/i18n/th.js?v=20261208-3"></script>
+  <script defer src="./site/i18n/ja.js?v=20261208-3"></script>
+  <script defer src="./site/i18n/ko.js?v=20261208-3"></script>
+  <script defer src="./site/i18n/zh-CN.js?v=20261208-3"></script>
+  <script defer src="./site/i18n/de.js?v=20261208-3"></script>
+  <script defer src="./site/i18n/fr.js?v=20261208-3"></script>
+  <script defer src="./site/i18n/es.js?v=20261208-3"></script>
+  <script defer src="./site/i18n/pt-BR.js?v=20261208-3"></script>
+  <script defer src="./site/i18n/pt-PT.js?v=20261208-3"></script>
+  <script defer src="./site/app.js?v=20261208-3"></script>
 </body>
 </html>
