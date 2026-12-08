@@ -309,6 +309,7 @@ await test('Exporters preserve the expected JSON, Markdown, CSV, and Netscape HT
   const cleanedHtml = exportToNetscapeHtmlString(sampleRecords, { filterMode: 'valid', groupBy: 'category' });
   assert.ok(cleanedHtml.includes('<!DOCTYPE NETSCAPE-Bookmark-file-1>'));
   assert.ok(cleanedHtml.includes('https://www.example.com/new-article'));
+  assert.ok(cleanedHtml.includes(`DATA-BOOKMARK-ID="${sampleRecords[0].id}"`));
   assert.ok(!cleanedHtml.includes('dead-site.example.org'));
 
   const validOnlyPayload = buildJsonPayload(sampleRecords, { filterMode: 'valid' });

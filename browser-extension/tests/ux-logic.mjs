@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 import { normalizeTags, organizeGroups, reviewCounts, selectionOutsideResults } from '../dashboard/query.js';
-import { planBrowserBookmarkImport } from '../lib/chrome-bookmarks.js';
+import { planBrowserBookmarkImport, reconcileBrowserBookmarks } from '../lib/chrome-bookmarks.js';
 import { suggestBookmarkTags } from '../lib/classifier.js';
 import { replaceBrowserBookmarks } from '../lib/browser-replacement.js';
 import { categoryFolderSegments, categoryPath, moveCategory, reconcileCategoryTree } from '../lib/category-tree.js';
@@ -82,6 +82,23 @@ const importPlan = planBrowserBookmarkImport([
 ], [bookmark, { ...bookmark, chrome_bookmark_id: '43' }]);
 assert.deepEqual([...importPlan.duplicateIds], ['old']);
 assert.deepEqual(importPlan.additions.map(({ chrome_bookmark_id }) => chrome_bookmark_id), ['43']);
+
+const browserRecord = { source: 'chrome_bookmarks', original_url: 'https://example.test/' };
+const edited = { ...browserRecord, id: 'edited', chrome_bookmark_id: '42', tags: ['參考'], notes: '保留' };
+const current = { ...browserRecord, id: 'fresh', chrome_bookmark_id: '43', folder_path: '新位置' };
+const report = { id: 'report', original_url: browserRecord.original_url, source: 'html_import' };
+const synced = reconcileBrowserBookmarks([
+  edited, current, report,
+  { source: 'chrome_bookmarks', id: 'removed', chrome_bookmark_id: '44', original_url: 'https://example.test/removed' },
+], [current]);
+assert.deepEqual(synced, {
+  records: [report, { ...edited, chrome_bookmark_id: '43', folder_path: '新位置', bookmark_title: undefined }],
+  additions: [],
+  removedCount: 2,
+});
+const second = { ...current, id: 'second', chrome_bookmark_id: '45' };
+assert.deepEqual(reconcileBrowserBookmarks(synced.records, [current, second]).records
+  .map(({ id }) => id), ['report', 'edited', 'second']);
 
 assert.deepEqual(normalizeTags([' Web,工具，Web ', '工具', '']), ['Web', '工具']);
 const fixtures = [

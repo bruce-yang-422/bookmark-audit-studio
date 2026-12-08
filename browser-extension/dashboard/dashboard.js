@@ -1944,6 +1944,8 @@ function beginImport(mode) {
     if (!confirm('取代會清除目前的工作台書籤，不會刪除瀏覽器書籤。可先取消並從「匯出／匯入報表」備份 JSON。要繼續嗎？')) return false;
     if (!confirm('確認取代全部工作台書籤？此操作無法復原。')) return false;
   }
+  if (mode === 'sync' && state.records.length &&
+      !confirm('同步會移除已不在瀏覽器中的舊工作台記錄，並更新書籤名稱與資料夾。可辨識的記錄會保留編輯資料；瀏覽器中的書籤不受影響。可先取消並匯出 JSON 備份。要繼續嗎？')) return false;
   importBusy = true;
   $('importResultText').textContent = '正在匯入…';
   $('importResult').classList.remove('hidden');
@@ -1968,7 +1970,7 @@ $('homeExportBookmarks').addEventListener('click', async (event) => {
     const tree = await chrome.bookmarks.getTree();
     const now = new Date();
     const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('_');
-    await downloadFile(exportBrowserTree(tree), 'text/html;charset=utf-8', `bookmarks_${date}.html`);
+    await downloadFile(exportBrowserTree(tree, state.records), 'text/html;charset=utf-8', `bookmarks_${date}.html`);
   } catch (error) {
     showToast(t('無法下載書籤 HTML：{message}', { message: error.message }));
   } finally {
@@ -2022,15 +2024,19 @@ async function handleHtmlImport(file) {
   }
 }
 
-async function handleBrowserImport() {
-  const mergeMode = !state.records.length ? 'replace' : $('browserHtmlImportMode').value;
+async function handleBrowserImport(event) {
+  const mergeMode = event?.currentTarget?.id === 'taskBtnBrowserSync'
+    ? 'sync'
+    : !state.records.length ? 'replace' : $('browserHtmlImportMode').value;
   if (!beginImport(mergeMode)) return;
   try {
     const data = await sendBg(MSG_TYPE.IMPORT_BROWSER_BOOKMARKS, { mergeMode });
     selectedIds.clear();
     cleanupSelectedIds.clear();
     applyFullState(data);
-    const merged = data.mergedDuplicateCount ? `合併工作台重複記錄 ${data.mergedDuplicateCount} 筆，` : '';
+    const merged = mergeMode === 'sync'
+      ? `移除舊工作台記錄 ${data.removedCount} 筆，`
+      : data.mergedDuplicateCount ? `合併工作台重複記錄 ${data.mergedDuplicateCount} 筆，` : '';
     const ignored = data.ignoredCount ? `，依網址格式及去重設定略過 ${data.ignoredCount} 筆` : '';
     finishImport(`本次讀取 ${data.readCount} 筆瀏覽器書籤，新增 ${data.importedCount} 筆，已在工作台 ${data.alreadyPresentCount} 筆${ignored}；${merged}目前工作台共 ${data.records.length} 筆。`, true);
   } catch (err) {
@@ -2087,6 +2093,7 @@ $('modalDataFileInput').addEventListener('change', (e) => {
 });
 $('topBtnBrowserImport').addEventListener('click', handleBrowserImport);
 $('taskBtnBrowserImport').addEventListener('click', handleBrowserImport);
+$('taskBtnBrowserSync').addEventListener('click', handleBrowserImport);
 
 $('taskDropZone').addEventListener('dragover', (e) => { e.preventDefault(); $('taskDropZone').classList.add('dragover'); });
 $('taskDropZone').addEventListener('dragleave', () => $('taskDropZone').classList.remove('dragover'));

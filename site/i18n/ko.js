@@ -107,7 +107,7 @@ window.BAS_I18N.register('ko', {
   f5b2: '브라우저를 다시 열어도 중단된 지점부터 이어서 검사해 빠지는 항목이 없음',
   f5b3: '「검토 필요」와 「정리 필요」를 분리해 링크 오류와 분류 작업을 깔끔히 구분',
   f6Title: '다중 포맷 내보내기 및 설정 백업',
-  f6Desc: '유효 여부나 분류별로 추려 Notion·Obsidian용 Markdown, CSV, JSON 또는 깔끔한 Netscape HTML로 내보내고 설정을 JSON으로 백업합니다.',
+  f6Desc: '유효 여부나 분류별로 추려 Notion·Obsidian용 Markdown, CSV, JSON 또는 깔끔한 Netscape HTML로 내보내고 설정을 JSON으로 백업합니다. 내보낸 HTML에는 북마크 ID가 포함되며 브라우저에서 가져올 수 있습니다.',
   f6b1: '워크스페이스 분류 또는 원본 폴더 구조 기준 계층형 내보내기 지원',
   f6b2: 'CSV / JSON에 record_uid를 보존해 스프레드시트 일괄 수정 후 안전 병합',
   f6b3: '설정과 분류 규칙을 JSON으로 원클릭 백업·복원(API 키 기본 제외)',

@@ -107,7 +107,7 @@ window.BAS_I18N.register('ja', {
   f5b2: 'ブラウザーを再起動しても途中から再開でき、チェック漏れを防ぎます',
   f5b3: '「要確認」と「整理待ち」を分離し、URL 異常と分類作業を混同しない設計',
   f6Title: '多彩なエクスポートと設定バックアップ',
-  f6Desc: '有効性や分類ごとに絞り込み、Notion / Obsidian 向け Markdown、CSV、JSON、または再インポート可能な Netscape HTML を出力できます。',
+  f6Desc: '有効性や分類ごとに絞り込み、Notion / Obsidian 向け Markdown、CSV、JSON、または再インポート可能な Netscape HTML を出力できます。 HTML にはブックマーク ID が含まれ、ブラウザーにインポートできます。',
   f6b1: '「ワークスペース分類」または「元のフォルダー階層」での構造化出力',
   f6b2: 'CSV / JSON は record_uid を保持し、表計算ソフト編集後の安全マージに対応',
   f6b3: '設定・分類ルールを JSON で一括バックアップ／復元（API キーは既定で除外）',

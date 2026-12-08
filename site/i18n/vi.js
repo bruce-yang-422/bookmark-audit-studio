@@ -107,7 +107,7 @@ window.BAS_I18N.register('vi', {
   f5b2: 'Tự động tiếp tục từ chỗ đang dở ngay cả khi khởi động lại trình duyệt',
   f5b3: 'Tách rõ danh sách Cần kiểm tra và Cần sắp xếp để xử lý công việc mạch lạc',
   f6Title: 'Xuất đa định dạng & sao lưu cấu hình',
-  f6Desc: 'Xuất Markdown (dùng ngay cho Notion / Obsidian), CSV, JSON hoặc Netscape HTML sạch theo trạng thái hay danh mục, kèm sao lưu cài đặt JSON.',
+  f6Desc: 'Xuất Markdown (dùng ngay cho Notion / Obsidian), CSV, JSON hoặc Netscape HTML sạch theo trạng thái hay danh mục, kèm sao lưu cài đặt JSON. HTML xuất ra chứa mã định danh dấu trang và vẫn có thể nhập vào trình duyệt.',
   f6b1: 'Tùy chọn nhóm xuất theo danh mục làm việc hoặc đường dẫn thư mục gốc',
   f6b2: 'CSV / JSON giữ nguyên record_uid để sửa trên bảng tính rồi gộp lại chính xác',
   f6b3: 'Sao lưu & khôi phục cài đặt, quy tắc bằng JSON (mặc định không xuất API Key)',

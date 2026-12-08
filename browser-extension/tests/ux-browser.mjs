@@ -159,6 +159,20 @@ try {
       return { workspace: workspace.ok, browser: browser.ok, kept: remaining.length, copies: context.data.chromeBookmarks.length };
     })()`);
     assert.deepEqual(deletion, { workspace: true, browser: true, kept: 1, copies: 1 });
+    const syncResult = await evaluate(`(async () => {
+      const response = await chrome.runtime.sendMessage({
+        type: 'IMPORT_BROWSER_BOOKMARKS', payload: { mergeMode: 'sync' },
+      });
+      if (!response.ok) throw new Error(response.error);
+      const { records, readCount, ignoredCount } = response.data;
+      return {
+        linked: records.filter(row => row.chrome_bookmark_id).length,
+        readable: readCount - ignoredCount,
+        idsMatch: records.length > 0 && records.every(row => /^BKM[2-9A-HJ-NP-Z]{6}$/.test(row.id)),
+      };
+    })()`);
+    assert.equal(syncResult.linked, syncResult.readable);
+    assert.equal(syncResult.idsMatch, true);
     await evaluate("localStorage.setItem('interfaceTheme', 'dark'); chrome.tabs.create({url:'about:blank', active:true})");
     await command('Page.navigate', { url: popup.href });
     await until(() => evaluate("document.querySelector('.popup-empty')?.textContent.includes('系統頁面')"), 'restricted popup');
@@ -228,7 +242,7 @@ try {
     }
   })()`);
   assert.match(homeExport.filename, /^bookmarks_\d{4}_[1-9]\d?_[1-9]\d?\.html$/);
-  assert.match(homeExport.html, /NETSCAPE-Bookmark-file-1.*<H3>Workflow export folder<\/H3>.*HREF="https:\/\/example\.test\/export">Workflow export bookmark/s);
+  assert.match(homeExport.html, /NETSCAPE-Bookmark-file-1.*<H3>Workflow export folder<\/H3>.*HREF="https:\/\/example\.test\/export" DATA-BOOKMARK-ID="BKM[2-9A-HJ-NP-Z]{6}">Workflow export bookmark/s);
   await evaluate("document.querySelector('#homeOpenBookmarkManager').click()");
   const manager = await until(() => evaluate(`chrome.tabs.query({}).then(tabs => tabs.find(tab => ['edge://favorites/', 'chrome://bookmarks/'].includes(tab.pendingUrl || tab.url))?.id)`), 'native bookmark manager');
   await evaluate(`chrome.tabs.remove(${manager})`);

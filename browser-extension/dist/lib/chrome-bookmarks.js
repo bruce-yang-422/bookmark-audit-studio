@@ -5,6 +5,53 @@
 
 const SYSTEM_ROOT_IDS = new Set(['0', '1', '2', '3']);
 
+export function reconcileBrowserBookmarks(existing, incoming) {
+  const liveIds = new Set(incoming.map(({ chrome_bookmark_id }) => String(chrome_bookmark_id)));
+  const liveUrlCounts = new Map();
+  for (const { original_url } of incoming) {
+    liveUrlCounts.set(original_url, (liveUrlCounts.get(original_url) || 0) + 1);
+  }
+
+  const localOnly = existing.filter((record) => !record.chrome_bookmark_id && record.source !== 'chrome_bookmarks');
+  const exactById = new Map();
+  const staleByUrl = new Map();
+  const quality = (record) => (record.category_locked || record.tags?.length || record.notes ? 2 : 0)
+    + (record.checked_at ? 1 : 0);
+  for (const record of existing) {
+    if (!record.chrome_bookmark_id && record.source !== 'chrome_bookmarks') continue;
+    const id = String(record.chrome_bookmark_id);
+    const isLive = liveIds.has(id);
+    const index = isLive ? exactById : staleByUrl;
+    const key = isLive ? JSON.stringify([id, record.original_url]) : record.original_url;
+    const matches = index.get(key) || [];
+    matches.push(record);
+    index.set(key, matches);
+  }
+
+  const additions = [];
+  const linked = incoming.map((record) => {
+    const exact = exactById.get(JSON.stringify([String(record.chrome_bookmark_id), record.original_url])) || [];
+    const stale = staleByUrl.get(record.original_url) || [];
+    const candidates = [...exact];
+    if (liveUrlCounts.get(record.original_url) === 1 && stale.length === 1) candidates.push(stale[0]);
+    candidates.sort((a, b) => quality(b) - quality(a) || (b.checked_at || '').localeCompare(a.checked_at || ''));
+    const match = candidates[0];
+    if (!match) {
+      additions.push(record);
+      return record;
+    }
+    return {
+      ...match,
+      source: record.source,
+      chrome_bookmark_id: record.chrome_bookmark_id,
+      bookmark_title: record.bookmark_title,
+      folder_path: record.folder_path,
+    };
+  });
+  const records = [...localOnly, ...linked];
+  return { records, additions, removedCount: existing.length + additions.length - records.length };
+}
+
 export function planBrowserBookmarkImport(existing, incoming) {
   const keyFor = (record) => record.chrome_bookmark_id && JSON.stringify([
     String(record.chrome_bookmark_id), record.original_url,

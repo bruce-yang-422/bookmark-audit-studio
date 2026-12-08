@@ -65,15 +65,17 @@ Built around a **Full-Screen Dashboard (`dashboard.html`) + Local IndexedDB + Ba
 
 ## Getting Started
 
-### 1. Load the Unpacked Extension in Chrome / Edge
+### 1. Load the extension in Chrome / Edge
+
+Download and extract the ZIP from [GitHub Releases](https://github.com/bruce-yang-422/bookmark-audit-studio/releases/latest), or build `browser-extension/dist/` from source.
 
 1. Open `chrome://extensions/` in Chrome (or `edge://extensions/` in Edge).
 2. Turn on **Developer mode** in the top-right corner.
-3. Click **Load unpacked** and select the `browser-extension/dist` directory.
+3. Click **Load unpacked** and select the extracted folder containing `manifest.json`, or select `browser-extension/dist` if you built from source.
 4. Click the extension icon to open the quick bookmark popup for the active tab. Choose a browser folder, edit tags and notes, or recheck a saved link. Select **Open workspace** to continue in the full workspace, with details opened when a matching record exists. Click the theme icon next to the language selector to cycle through Light, Dark, and System.
 5. To search or check bookmarks in the workspace, use **Read browser bookmarks** or **Import HTML**. Open **Details** on a bookmark to see its HTTP status, redirects, and summary. The folder page displays the browser hierarchy as nested cards and lets you stage several moves before saving. The Tags page can fill in tags using site content.
 
-The workspace home also provides statistics and an HTML organization workflow. Download browser-native bookmark HTML and copy the AI prompt. Check the organized file, keep the original as a backup, and use your browser’s bookmark manager to replace the bookmarks you want to reorganize. The filename can vary as long as the file uses the browser’s bookmark HTML format. See the [feature list](docs/功能清單.md), [user guide](docs/操作說明書.md), and [developer guide](docs/開發技術說明.md).
+For AI-assisted folder organization, start with the HTML exported from the workspace home. Ask the AI to preserve `DATA-BOOKMARK-ID`, titles, and URLs. Native Chrome or Edge bookmark HTML also works. Browser import can leave existing bookmarks in place, so keep a backup before replacing them. After reorganizing, use the scan task center’s browser bookmark sync to refresh the workspace. Use CSV for spreadsheet edits and JSON for workspace backups. See the [feature list](docs/功能清單.md), [user guide](docs/操作說明書.md), and [developer guide](docs/開發技術說明.md).
 
 ### 2. Organize selected bookmarks with AI
 
@@ -108,7 +110,7 @@ node browser-extension/tests/run-bookmark-test.mjs --live --limit 10
 
 - **Troubleshooting**:
   - **Can't save a browser settings page**: The popup shows an explanation and still offers access to the workspace.
-  - **Load unpacked error**: Ensure you select `browser-extension/dist` (which contains `manifest.json` and `dashboard.html`).
+  - **Load unpacked error**: Select the folder that directly contains `manifest.json` and `dashboard.html`. For source builds, select `browser-extension/dist`.
   - **AI organization fails**: Check the provider error shown in the workspace, then review your model, API key, or account status.
 - **Reporting Issues**: When filing a bug report or new soft-404 pattern, please include sample HTML or reproduction steps in an issue.
 

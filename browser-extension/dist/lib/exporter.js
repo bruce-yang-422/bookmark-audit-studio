@@ -1,4 +1,5 @@
 import { CHECK_RESULT, getStatusLabel, resolveStatusCode, SCAN_STATUS_LIST } from './constants.js';
+import { createBookmarkExportIdAllocator } from './import-identity.js';
 
 /**
  * Filter bookmark items by mode or category.
@@ -590,6 +591,7 @@ function escapeHtmlAttr(str) {
 
 export function exportToNetscapeHtmlString(items, { filterMode = 'valid', categoryFilter = 'all', groupBy = 'category' } = {}) {
   const filtered = filterItems(items, filterMode, categoryFilter);
+  const exportId = createBookmarkExportIdAllocator(filtered);
   const groups = new Map();
 
   for (const item of filtered) {
@@ -613,7 +615,7 @@ export function exportToNetscapeHtmlString(items, { filterMode = 'valid', catego
     lines.push('    <DL><p>');
     for (const item of list) {
       const url = item.is_valid === true ? (item.final_url || item.original_url) : item.original_url;
-      lines.push(`        <DT><A HREF="${escapeHtmlAttr(url)}" ADD_DATE="${nowTs}">${escapeHtmlAttr(item.bookmark_title || url)}</A>`);
+      lines.push(`        <DT><A HREF="${escapeHtmlAttr(url)}" ADD_DATE="${nowTs}" DATA-BOOKMARK-ID="${escapeHtmlAttr(exportId(item.id))}">${escapeHtmlAttr(item.bookmark_title || url)}</A>`);
     }
     lines.push('    </DL><p>');
   }

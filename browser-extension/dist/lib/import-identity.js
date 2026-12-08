@@ -1,3 +1,26 @@
+const BOOKMARK_ID_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+export function createBookmarkId(isTaken, random = globalThis.crypto) {
+  const bytes = new Uint8Array(6);
+  for (;;) {
+    random.getRandomValues(bytes);
+    const id = 'BKM' + Array.from(bytes, (byte) => BOOKMARK_ID_ALPHABET[byte % BOOKMARK_ID_ALPHABET.length]).join('');
+    if (!isTaken(id)) return id;
+  }
+}
+
+export function createBookmarkExportIdAllocator(records) {
+  const existingIds = new Set(records.map(({ id }) => id).filter(Boolean));
+  const usedIds = new Set();
+  return (preferredId) => {
+    const id = preferredId && !usedIds.has(preferredId)
+      ? preferredId
+      : createBookmarkId((candidate) => existingIds.has(candidate) || usedIds.has(candidate));
+    usedIds.add(id);
+    return id;
+  };
+}
+
 export function normalizeRecordUid(value) {
   return typeof value === 'string' && /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(value.trim())
     ? value.trim().toLowerCase()

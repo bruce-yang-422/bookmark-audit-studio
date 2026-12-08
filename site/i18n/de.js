@@ -107,7 +107,7 @@ window.BAS_I18N.register('de', {
   f5b2: 'Setzt die Prüfung nach einem Browser-Neustart automatisch fort — nichts geht verloren',
   f5b3: 'Getrennte Listen „Zu prüfen“ und „Zu organisieren“ halten Aufgaben sauber',
   f6Title: 'Vielseitige Exporte & Konfigurations-Backup',
-  f6Desc: 'Exportieren Sie Markdown (fertig für Notion / Obsidian), CSV, JSON oder sauberes Netscape-HTML nach Status oder Kategorie samt JSON-Einstellungsbackup.',
+  f6Desc: 'Exportieren Sie Markdown (fertig für Notion / Obsidian), CSV, JSON oder sauberes Netscape-HTML nach Status oder Kategorie samt JSON-Einstellungsbackup. Die exportierte HTML-Datei enthält Lesezeichen-IDs und lässt sich im Browser importieren.',
   f6b1: 'Gruppierung wahlweise nach Kategorie oder ursprünglicher Ordnerstruktur',
   f6b2: 'CSV / JSON bewahren record_uid für fehlerfreies Zurückführen aus Tabellenkalkulationen',
   f6b3: 'Einstellungen und Regeln per JSON sichern und wiederherstellen (API-Keys standardmäßig ausgeschlossen)',

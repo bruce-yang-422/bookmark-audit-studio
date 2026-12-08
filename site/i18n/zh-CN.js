@@ -107,7 +107,7 @@ window.BAS_I18N.register('zh-CN', {
   f5b2: '中途重启浏览器也能接着上次进度继续查，不会漏掉任何一条',
   f5b3: '“待检查”与“待整理”清晰分流，链接异常与分类整理互不干扰',
   f6Title: '多格式报表导出与规则备份',
-  f6Desc: '按有效性或分类输出 Markdown（直转 Notion / Obsidian）、CSV、JSON 或干净 Netscape HTML，并支持设置与规则 JSON 备份还原。',
+  f6Desc: '按有效性或分类输出 Markdown（直转 Notion / Obsidian）、CSV、JSON 或干净 Netscape HTML，并支持设置与规则 JSON 备份还原。 导出的 HTML 含书签 ID，仍可通过浏览器导入。',
   f6b1: '支持按“分类”或“原始文件夹路径”分层导出',
   f6b2: 'CSV / JSON 保留 record_uid，方便表格批量编辑后精准合并',
   f6b3: '设置与规则一键 JSON 备份还原（默认排除 API Key 更安全）',

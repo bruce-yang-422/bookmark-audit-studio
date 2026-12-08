@@ -107,7 +107,7 @@ window.BAS_I18N.register('id', {
   f5b2: 'Otomatis melanjutkan pemeriksaan dari posisi terakhir meski browser dimulai ulang',
   f5b3: 'Memisahkan daftar Perlu Ditinjau dan Perlu Ditata agar pembersihan tetap fokus',
   f6Title: 'Ekspor Multi-Format & Cadangan Konfigurasi',
-  f6Desc: 'Ekspor Markdown (siap untuk Notion / Obsidian), CSV, JSON, atau Netscape HTML bersih sesuai status atau kategori, plus cadangan pengaturan JSON.',
+  f6Desc: 'Ekspor Markdown (siap untuk Notion / Obsidian), CSV, JSON, atau Netscape HTML bersih sesuai status atau kategori, plus cadangan pengaturan JSON. HTML hasil ekspor menyertakan ID markah dan tetap dapat diimpor melalui peramban.',
   f6b1: 'Pilihan pengelompokan menurut kategori ruang kerja atau jalur folder asli',
   f6b2: 'CSV / JSON menyimpan record_uid agar hasil edit di spreadsheet dapat digabung aman',
   f6b3: 'Cadangkan & pulihkan pengaturan serta aturan lewat JSON (API Key dikecualikan secara baku)',

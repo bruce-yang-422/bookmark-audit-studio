@@ -24,10 +24,10 @@ import {
   isDescendantFolder,
   splitFolderSegments,
 } from '../lib/chrome-bookmarks.js';
-import { planBrowserBookmarkImport } from '../lib/chrome-bookmarks.js';
+import { planBrowserBookmarkImport, reconcileBrowserBookmarks } from '../lib/chrome-bookmarks.js';
 import { exportBrowserTree, replacementPlan, replaceBrowserBookmarks } from '../lib/browser-replacement.js';
 import { categoryFolderSegments } from '../lib/category-tree.js';
-import { normalizeRecordUid, planReportMerge } from '../lib/import-identity.js';
+import { createBookmarkId, normalizeRecordUid, planReportMerge } from '../lib/import-identity.js';
 import { findPopupBookmarks, popupBookmarkUrl, popupUrlKey } from '../lib/popup-context.js';
 
 let browserReplacementRunning = false;
@@ -116,13 +116,21 @@ async function openOrFocusDashboard(focusRecordUid) {
 // ============================================================
 // Initialization & Persistence (IndexedDB + chrome.storage.local)
 // ============================================================
+const allocatedBookmarkIds = new Set();
+
+function allocateBookmarkId() {
+  const id = createBookmarkId((candidate) => recordsMap.has(candidate) || allocatedBookmarkIds.has(candidate));
+  allocatedBookmarkIds.add(id);
+  return id;
+}
+
 function createInitialRecord(rawItem) {
   const initialCat = settings.mapFolderToInitialCategory
     ? classifyBookmark(rawItem, classificationRules, { mapFolderFallback: true })
     : '未分類';
 
   return {
-    id: rawItem.id,
+    id: allocateBookmarkId(),
     record_uid: crypto.randomUUID(),
     source: rawItem.source || 'html_import',
     chrome_bookmark_id: rawItem.chrome_bookmark_id || null,
@@ -1021,7 +1029,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             bookmark = await chrome.bookmarks.create({ parentId: target.id, title: title.trim(), url: href });
           }
           record = {
-            ...(existing || createInitialRecord({ id: `bm_${crypto.randomUUID()}`, original_url: bookmark.url })),
+            ...(existing || createInitialRecord({ original_url: bookmark.url })),
             source: 'chrome_bookmarks', chrome_bookmark_id: bookmark.id, folder_path: target.path,
             bookmark_title: title.trim(),
             category: category === undefined ? existing?.category || '未分類' : String(category || '').trim() || '未分類',
@@ -1097,12 +1105,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           parsed.duplicateCount = 0;
         }
 
-        const newRecords = parsed.items.map((item, idx) =>
-          createInitialRecord({
-            ...item,
-            id: mergeMode === 'append' ? `bm_imp_${Date.now()}_${idx + 1}` : `bm_${idx + 1}`,
-          })
-        );
+        const newRecords = parsed.items.map(createInitialRecord);
 
         if (!newRecords.length) {
           sendResponse({ ok: false, error: 'HTML 中沒有可匯入的書籤，請確認檔案是瀏覽器匯出的書籤' });
@@ -1145,15 +1148,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         const { mergeMode = 'replace' } = message.payload || {};
         const tree = await chrome.bookmarks.getTree();
         const parsed = parseChromeBookmarkTree(tree, {
-          deduplicateUrls: settings.deduplicateUrls,
+          deduplicateUrls: mergeMode !== 'sync' && settings.deduplicateUrls,
         });
 
-        const newRecords = parsed.items.map((item, idx) =>
-          createInitialRecord({
-            ...item,
-            id: mergeMode === 'append' ? `bm_chr_${Date.now()}_${idx + 1}` : `bm_${idx + 1}`,
-          })
-        );
+        const newRecords = parsed.items.map(createInitialRecord);
 
         if (!newRecords.length && recordsMap.size) {
           sendResponse({ ok: false, error: '瀏覽器沒有可匯入的書籤，已保留工作台資料' });
@@ -1161,7 +1159,24 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         }
         let addedCount = newRecords.length;
         let duplicateCount = 0;
-        if (mergeMode === 'replace') {
+        let removedCount = 0;
+        if (mergeMode === 'sync') {
+          const { records, additions, removedCount: removed } = reconcileBrowserBookmarks(getAllRecordsArray(), newRecords);
+          await idbReplaceAllBookmarks(records);
+          recordsMap = new Map(records.map((record) => [record.id, record]));
+          jobGeneration++;
+          const pending = records.filter((record) => record.check_result === CHECK_RESULT.UNCHECKED);
+          jobMeta = {
+            ...createEmptyJobMeta(),
+            status: pending.length ? 'ready' : records.length ? 'completed' : 'idle',
+            sourceName: '當前瀏覽器書籤 (Chrome Bookmarks)',
+            folderCount: parsed.folderCount,
+            skippedCount: parsed.skippedCount,
+            queueIds: pending.map(({ id }) => id),
+          };
+          addedCount = additions.length;
+          removedCount = removed;
+        } else if (mergeMode === 'replace') {
           jobGeneration++;
           recordsMap = new Map(newRecords.map((r) => [r.id, r]));
           await idbReplaceAllBookmarks(newRecords);
@@ -1200,7 +1215,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         sendResponse({ ok: true, data: { ...buildSnapshot({ includeRecords: true }),
           importedCount: addedCount, readCount: newRecords.length + parsed.skippedCount + parsed.duplicateCount,
           ignoredCount: parsed.skippedCount + parsed.duplicateCount,
-          alreadyPresentCount: newRecords.length - addedCount, mergedDuplicateCount: duplicateCount } });
+          alreadyPresentCount: newRecords.length - addedCount, mergedDuplicateCount: duplicateCount, removedCount } });
         return;
       }
 
@@ -1418,7 +1433,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             const folderPath = buildFolderPathMap(extractChromeFolders(tree)).get(bookmark.parentId);
             record = {
               ...(record || createInitialRecord({
-                id: `bm_${crypto.randomUUID()}`, original_url: bookmark.url, bookmark_title: bookmark.title, folder_path: folderPath,
+                original_url: bookmark.url, bookmark_title: bookmark.title, folder_path: folderPath,
               })),
               source: 'chrome_bookmarks', chrome_bookmark_id: bookmark.id, folder_path: folderPath || '未分類',
             };
@@ -1662,9 +1677,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
               changed.push(merged);
               updatedCount++;
             } else {
-              const uniqueId = recordsMap.has(incoming.id)
-                ? `bm_${crypto.randomUUID()}`
-                : incoming.id;
+              const uniqueId = allocateBookmarkId();
               const created = { ...incoming, id: uniqueId, record_uid: normalizeRecordUid(incoming.record_uid) || crypto.randomUUID() };
               recordsMap.set(uniqueId, created);
               changed.push(created);
@@ -1702,7 +1715,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         jobGeneration++;
         const existingUrls = new Set(getAllRecordsArray().map((r) => r.original_url));
         const normalized = [];
-        const seenIds = new Set();
         const seenUids = new Set();
 
         for (let i = 0; i < parsed.items.length; i++) {
@@ -1710,13 +1722,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           if (mergeMode === 'append' && settings.deduplicateUrls && existingUrls.has(item.original_url)) {
             continue;
           }
-          let uniqueId = mergeMode === 'append'
-            ? `bm_${isCsv ? 'csv' : 'json'}_${Date.now()}_${i + 1}`
-            : item.id;
-          if (seenIds.has(uniqueId) || (mergeMode === 'append' && recordsMap.has(uniqueId))) {
-            uniqueId = `${uniqueId}_${i + 1}`;
-          }
-          seenIds.add(uniqueId);
+          const uniqueId = allocateBookmarkId();
           const suppliedUid = normalizeRecordUid(item.record_uid);
           const recordUid = mergeMode !== 'append' && suppliedUid && !seenUids.has(suppliedUid)
             ? suppliedUid : crypto.randomUUID();
@@ -1951,7 +1957,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         const folderPath = pathMap.get(String(parentId)) || '書籤列';
 
         const newRecord = createInitialRecord({
-          id: `bm_new_${Date.now()}`,
           source: 'chrome_bookmarks',
           chrome_bookmark_id: String(created.id),
           original_url: cleanUrl,
@@ -2105,7 +2110,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           if (previewOnly) {
             sendResponse({ ok: true, data: {
               token, count: targets.length, path: destination.path,
-              ...(replacement ? { oldBookmarkCount: replacement.oldBookmarkCount, backupHtml: exportBrowserTree(beforeTree) } : {}),
+              ...(replacement ? { oldBookmarkCount: replacement.oldBookmarkCount, backupHtml: exportBrowserTree(beforeTree, getAllRecordsArray()) } : {}),
             } });
             return;
           }

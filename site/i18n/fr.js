@@ -107,7 +107,7 @@ window.BAS_I18N.register('fr', {
   f5b2: 'Reprend automatiquement là où vous vous êtes arrêté, même après redémarrage du navigateur',
   f5b3: 'Files distinctes « À vérifier » et « À organiser » pour garder un tri clair',
   f6Title: 'Exports multi-formats & sauvegarde des réglages',
-  f6Desc: 'Exportez en Markdown (prêt pour Notion / Obsidian), CSV, JSON ou Netscape HTML propre selon l’état ou la catégorie, plus sauvegarde JSON des réglages.',
+  f6Desc: 'Exportez en Markdown (prêt pour Notion / Obsidian), CSV, JSON ou Netscape HTML propre selon l’état ou la catégorie, plus sauvegarde JSON des réglages. Le fichier HTML exporté contient les identifiants des favoris et reste importable dans le navigateur.',
   f6b1: 'Regroupement au choix par catégorie de travail ou hiérarchie de dossiers d’origine',
   f6b2: 'CSV / JSON conservent record_uid pour fusionner vos retouches effectuées sur tableur',
   f6b3: 'Sauvegarde et restauration JSON des réglages et règles (clés API exclues par défaut)',

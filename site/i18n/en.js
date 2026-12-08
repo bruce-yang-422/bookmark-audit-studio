@@ -107,7 +107,7 @@ window.BAS_I18N.register('en', {
   f5b2: 'Automatically resumes where you left off even if your browser restarts',
   f5b3: 'Separate Needs Attention and To Organize queues keep triage focused',
   f6Title: 'Flexible Exports & Config Backup',
-  f6Desc: 'Export Markdown (ready for Notion / Obsidian), CSV, JSON, or clean Netscape HTML sliced by validity or category, plus JSON settings/rules backup.',
+  f6Desc: 'Export Markdown (ready for Notion / Obsidian), CSV, JSON, or clean Netscape HTML sliced by validity or category, plus JSON settings/rules backup. Exported HTML includes bookmark IDs and can still be imported by the browser.',
   f6b1: 'Group exports by workspace category or original folder hierarchy',
   f6b2: 'CSV/JSON preserve record_uid for safe spreadsheet merge-backs',
   f6b3: 'One-click JSON backup/restore for settings and rules (API keys excluded by default)',

@@ -107,7 +107,7 @@ window.BAS_I18N.register('pt-BR', {
   f5b2: 'Retoma automaticamente de onde parou mesmo se você reiniciar o navegador',
   f5b3: 'Separa "A revisar" e "A organizar" para manter a triagem limpa e focada',
   f6Title: 'Exportação multiformato e backup de configurações',
-  f6Desc: 'Exporte Markdown (pronto para Notion / Obsidian), CSV, JSON ou Netscape HTML limpo por validade ou categoria, além de backup JSON de configurações.',
+  f6Desc: 'Exporte Markdown (pronto para Notion / Obsidian), CSV, JSON ou Netscape HTML limpo por validade ou categoria, além de backup JSON de configurações. O HTML exportado inclui IDs dos favoritos e pode ser importado no navegador.',
   f6b1: 'Agrupe a exportação por categoria do estúdio ou pela hierarquia original de pastas',
   f6b2: 'CSV / JSON preservam record_uid para editar em planilhas e mesclar sem conflitos',
   f6b3: 'Backup e restauração JSON de configurações e regras (chaves de API excluídas por padrão)',

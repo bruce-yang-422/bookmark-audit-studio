@@ -1,5 +1,6 @@
 import { ensureChromeFolderPath, splitFolderSegments } from './chrome-bookmarks.js';
 import { categoryFolderSegments } from './category-tree.js';
+import { createBookmarkExportIdAllocator } from './import-identity.js';
 
 const protectedNode = (node) => Boolean(node.unmodifiable) || node.folderType === 'managed'
   || (node.children || []).some(protectedNode);
@@ -20,11 +21,18 @@ export function replacementPlan(tree, targetId) {
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
-export function exportBrowserTree(tree) {
+export function exportBrowserTree(tree, records = []) {
+  const keyFor = (id, url) => JSON.stringify([String(id), url]);
+  const linkedIds = new Map(records.filter(({ chrome_bookmark_id }) => chrome_bookmark_id)
+    .map((record) => [keyFor(record.chrome_bookmark_id, record.original_url), record.id]));
+  const exportId = createBookmarkExportIdAllocator(records);
   function render(nodes, depth) {
     const indent = '    '.repeat(depth);
     return nodes.map((node) => {
-      if (node.url) return `${indent}<DT><A HREF="${escapeHtml(node.url)}">${escapeHtml(node.title)}</A>`;
+      if (node.url) {
+        const id = exportId(linkedIds.get(keyFor(node.id, node.url)));
+        return `${indent}<DT><A HREF="${escapeHtml(node.url)}" DATA-BOOKMARK-ID="${escapeHtml(id)}">${escapeHtml(node.title)}</A>`;
+      }
       const toolbar = node.folderType === 'bookmarks-bar' || node.id === '1' ? ' PERSONAL_TOOLBAR_FOLDER="true"' : '';
       return `${indent}<DT><H3${toolbar}>${escapeHtml(node.title)}</H3>\n${indent}<DL><p>\n${render(node.children || [], depth + 1)}\n${indent}</DL><p>`;
     }).join('\n');
