@@ -75,6 +75,7 @@ window.BAS_PRIVACY_I18N.register('id', {
   s8Title: '8. Pembaruan Kebijakan dan Kontak',
   s8p1: 'Kebijakan ini berlaku untuk semua versi Bookmark Audit Studio. Pembaruan akan dipublikasikan di halaman ini beserta tanggal revisi terbaru.',
   s8p2: 'Proyek ini bersumber terbuka di bawah lisensi MIT. Untuk pertanyaan privasi, kepatuhan, atau laporan keamanan, silakan buka Issue di repositori GitHub resmi kami.',
+  visualCaption: "Diagram: Markah dan ringkasan tersimpan sepenuhnya di basis data lokal browser Anda (IndexedDB) tanpa server pengembang. Koneksi keluar hanya terjadi saat audit tautan, pencarian Wayback, atau panggilan AI yang Anda setujui.",
   footerNote: 'Studio Audit Markah (Bookmark Audit Studio) — ruang kerja markah 100% lokal dan sumber terbuka.',
   footerHome: 'Beranda',
   footerDocs: 'Panduan'

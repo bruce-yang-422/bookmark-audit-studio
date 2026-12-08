@@ -75,6 +75,7 @@ window.BAS_PRIVACY_I18N.register('fr', {
   s8Title: '8. Mises à jour et contact',
   s8p1: 'Cette politique vaut pour toutes les versions de Bookmark Audit Studio. Toute révision est publiée sur cette page avec mise à jour de la date indiquée ci-dessus.',
   s8p2: 'Le projet est open source sous licence MIT. Pour toute question liée à la confidentialité, à la conformité ou à la sécurité, ouvrez une Issue sur le dépôt GitHub officiel.',
+  visualCaption: "Schéma : vos favoris et résumés restent strictement dans la base locale de votre navigateur (IndexedDB), sans serveur développeur. Les connexions sortantes n’ont lieu que lors de vos vérifications, recherches Wayback ou appels IA confirmés.",
   footerNote: 'Atelier de contrôle des favoris (Bookmark Audit Studio) — espace de favoris 100 % local et open source.',
   footerHome: 'Accueil',
   footerDocs: 'Manuel'

@@ -75,6 +75,7 @@ window.BAS_PRIVACY_I18N.register('en', {
   s8Title: '8. Policy Updates & Contact',
   s8p1: 'This policy is version-agnostic and covers all releases of Bookmark Audit Studio. Any material updates will be published on this page with an updated "Last Updated" date.',
   s8p2: 'Bookmark Audit Studio is open source under the MIT License so anyone can inspect its code. For privacy questions, compliance inquiries, or security reports, please open an issue on our official GitHub repository.',
+  visualCaption: "Diagram: Bookmarks and summaries stay strictly inside your browser's local database (IndexedDB) with zero developer backend. Outbound connections occur only when you run link checks, Wayback lookups, or confirmed AI requests with your own key.",
   footerNote: 'Bookmark Audit Studio — 100% local-first, open-source browser bookmark workspace.',
   footerHome: 'Product Home',
   footerDocs: 'User Manual'

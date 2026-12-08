@@ -75,6 +75,7 @@ window.BAS_PRIVACY_I18N.register('de', {
   s8Title: '8. Änderungen und Kontakt',
   s8p1: 'Diese Erklärung gilt für alle Versionen von Bookmark Audit Studio. Aktualisierungen werden auf dieser Seite mit neuem Aktualisierungsdatum veröffentlicht.',
   s8p2: 'Das Projekt ist unter der MIT-Lizenz vollständig quelloffen. Für Datenschutzfragen, Compliance-Anfragen oder Sicherheitshinweise erstellen Sie bitte ein Issue im offiziellen GitHub-Repository.',
+  visualCaption: "Grafik: Lesezeichen und Zusammenfassungen bleiben ausschließlich lokal in Ihrer Browser-Datenbank (IndexedDB) ohne Entwickler-Server. Ausgehende Verbindungen entstehen nur bei Linkprüfungen, Wayback-Abfragen oder bestätigten KI-Anfragen.",
   footerNote: 'Lesezeichen-Prüfstudio (Bookmark Audit Studio) — 100 % lokaler Open-Source-Lesezeichen-Arbeitsbereich.',
   footerHome: 'Startseite',
   footerDocs: 'Handbuch'

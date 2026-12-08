@@ -256,6 +256,14 @@
     const bannerImg = document.getElementById('workflowBannerImg');
     if (bannerImg) bannerImg.src = meta.banner;
 
+    const svgSuffix = normalized === 'zh-TW'
+      ? ''
+      : (normalized === 'ja' || normalized === 'es' ? `.${normalized}` : '.en');
+    document.querySelectorAll('img[data-visual-id]').forEach((img) => {
+      const id = img.getAttribute('data-visual-id');
+      img.src = `./site/images/${id}${svgSuffix}.svg`;
+    });
+
     const scanBanner = document.getElementById('scanBanner');
     const scanText = document.getElementById('scanStatusText');
     if (scanBanner && scanBanner.classList.contains('visible') && scanText) {

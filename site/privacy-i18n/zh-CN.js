@@ -75,6 +75,7 @@ window.BAS_PRIVACY_I18N.register('zh-CN', {
   s8Title: '8. 政策修订与联系方式',
   s8p1: '本政策适用于本扩展程序的所有版本。若因功能演进或法规变化进行修订，最新版本将公布于本页面并更新上方“最后更新”日期。',
   s8p2: '本项目采用 MIT License 开源，全部源码可供公开审计。如对本隐私政策有任何疑问、合规咨询或安全反馈，请通过官方 GitHub 仓库提交 Issue 与维护者联系。',
+  visualCaption: "图解：书签明细与摘要完全保存在您的本地浏览器数据库（IndexedDB），不经过开发者云服务器；仅在您主动触发检测、查询 Wayback 或确认使用自定义 AI 密钥时才会直接对外联网。",
   footerNote: '书签检测分类工作室（Bookmark Audit Studio）— 100% 本地优先、开源透明的浏览器书签工作站。',
   footerHome: '介绍首页',
   footerDocs: '操作说明书'

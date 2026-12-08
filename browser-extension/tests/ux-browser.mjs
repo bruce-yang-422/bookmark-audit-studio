@@ -84,7 +84,10 @@ try {
     await until(() => evaluate(`chrome.tabs.get(${active}).then(tab => tab.status === 'complete')`), 'active popup fixture');
     assert.equal(await evaluate("chrome.action.getPopup({})"), popup.href);
     if (process.argv.includes('--toolbar')) {
-      await evaluate("void chrome.action.openPopup().catch(error => { globalThis.toolbarPopupError = error.message; })");
+      await evaluate(`void chrome.tabs.get(${active}).then(async ({windowId}) => {
+        await chrome.windows.update(windowId, {focused:true});
+        await chrome.action.openPopup({windowId});
+      }).catch(error => { globalThis.toolbarPopupError = error.message; })`);
       await until(() => evaluate(`chrome.runtime.getContexts({contextTypes:['POPUP']}).then(
         contexts => contexts.some(({documentUrl}) => documentUrl === ${JSON.stringify(popup.href)}))`), 'toolbar popup context')
         .catch(async (failure) => { throw new Error(await evaluate('globalThis.toolbarPopupError') || failure.message); });
@@ -97,11 +100,16 @@ try {
     assert.ok(await evaluate("document.querySelector('.popup-field input').value"));
     assert.equal(await evaluate(`(() => {
       const size = document.querySelector('.popup-shell').getBoundingClientRect();
-      return size.width === 380 && size.height === 600;
+      const form = document.querySelector('.popup-form');
+      return size.width === 380 && size.height <= 600 && form.scrollHeight === form.clientHeight;
     })()`), true);
     assert.match(await evaluate("document.querySelector('.popup-folder-suggestion').textContent"), /開發技術/);
     await evaluate("document.querySelector('#popupFolder').click()");
     await until(() => evaluate("Array.from(document.querySelectorAll('.popup-folder-option')).some(item => item.querySelector('.popup-folder-name').textContent === '開發技術' && item.querySelector('.popup-folder-path').textContent.includes('long parent'))"), 'two-line nested folder option');
+    assert.deepEqual(await evaluate(`(() => {
+      const style = getComputedStyle(document.querySelector('.popup-folder-option .popup-folder-name'));
+      return [style.fontFamily.includes('Microsoft JhengHei'), style.fontWeight];
+    })()`), [true, '400']);
     await evaluate("document.querySelector('.popup-folder-suggestion').click()");
     assert.match(await evaluate("document.querySelector('.popup-current-path').textContent"), /long parent/);
     await evaluate("document.querySelector('.popup-save').click()");
@@ -175,22 +183,17 @@ try {
       assert.equal(lang, value);
       if (value !== 'zh-TW') assert.notEqual(message, popupLanguages[0][2]);
     }
-    const themeTrigger = await evaluate(`(() => {
+    const themeButton = await evaluate(`(() => {
       const bounds = document.querySelector('#popupTheme').getBoundingClientRect();
       return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
     })()`);
-    await command('Input.dispatchMouseEvent', { type: 'mousePressed', ...themeTrigger, button: 'left', clickCount: 1 });
-    await command('Input.dispatchMouseEvent', { type: 'mouseReleased', ...themeTrigger, button: 'left', clickCount: 1 });
-    assert.equal(await evaluate("document.querySelector('.popup-theme-control').open"), true);
-    const light = await evaluate(`(() => {
-      const bounds = document.querySelector('[data-theme-option=light]').getBoundingClientRect();
-      return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
-    })()`);
-    await command('Input.dispatchMouseEvent', { type: 'mousePressed', ...light, button: 'left', clickCount: 1 });
-    await command('Input.dispatchMouseEvent', { type: 'mouseReleased', ...light, button: 'left', clickCount: 1 });
-    assert.equal(await evaluate("document.documentElement.dataset.theme"), 'light');
-    assert.equal(await evaluate("document.querySelector('.popup-theme-control use').getAttribute('href')"), 'icons/interface.svg#sun');
-    assert.equal(await evaluate("localStorage.getItem('interfaceTheme')"), 'light');
+    for (const [choice, icon] of [['auto', 'system'], ['light', 'sun'], ['dark', 'moon']]) {
+      await command('Input.dispatchMouseEvent', { type: 'mousePressed', ...themeButton, button: 'left', clickCount: 1 });
+      await command('Input.dispatchMouseEvent', { type: 'mouseReleased', ...themeButton, button: 'left', clickCount: 1 });
+      assert.equal(await evaluate("localStorage.getItem('interfaceTheme')"), choice);
+      assert.equal(await evaluate("document.querySelector('#popupTheme use').getAttribute('href')"), `icons/interface.svg#${icon}`);
+      if (choice !== 'auto') assert.equal(await evaluate("document.documentElement.dataset.theme"), choice);
+    }
     console.log('Popup: quick save, editing, browser move, duplicate matching, scan queue, drawer focus, and restricted dark view');
   } else {
   await until(() => evaluate(`!document.querySelector('#workspaceImportActions').classList.contains('hidden')`), 'empty workspace');

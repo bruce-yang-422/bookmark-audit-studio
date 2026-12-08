@@ -75,6 +75,7 @@ window.BAS_PRIVACY_I18N.register('es', {
   s8Title: '8. Actualizaciones y contacto',
   s8p1: 'Esta política es válida para todas las versiones de Bookmark Audit Studio. Cualquier cambio relevante se publicará en esta página actualizando la fecha superior.',
   s8p2: 'El proyecto es de código abierto bajo licencia MIT. Para consultas de privacidad, cumplimiento o seguridad, abre un Issue en el repositorio oficial de GitHub.',
+  visualCaption: "Diagrama: tus marcadores y resúmenes permanecen exclusivamente en la base local de tu navegador (IndexedDB), sin servidor del desarrollador. Solo hay conexiones salientes cuando ejecutas comprobaciones, consultas Wayback o peticiones IA confirmadas.",
   footerNote: 'Estudio de auditoría de marcadores (Bookmark Audit Studio) — estación de marcadores 100 % local y open source.',
   footerHome: 'Inicio',
   footerDocs: 'Manual'

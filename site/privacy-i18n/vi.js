@@ -75,6 +75,7 @@ window.BAS_PRIVACY_I18N.register('vi', {
   s8Title: '8. Cập nhật chính sách và Liên hệ',
   s8p1: 'Chính sách áp dụng cho mọi phiên bản Bookmark Audit Studio. Mọi thay đổi sẽ được đăng tại trang này cùng ngày cập nhật mới.',
   s8p2: 'Dự án mã nguồn mở theo giấy phép MIT. Mọi câu hỏi về quyền riêng tư, tuân thủ pháp lý hoặc bảo mật, vui lòng mở Issue trên kho GitHub chính thức.',
+  visualCaption: "Sơ đồ: Dấu trang và tóm tắt nằm hoàn toàn trong cơ sở dữ liệu cục bộ của trình duyệt (IndexedDB), không qua máy chủ nhà phát triển. Kết nối ra ngoài chỉ diễn ra khi bạn kiểm tra liên kết, tra Wayback hoặc xác nhận gọi AI.",
   footerNote: 'Không Gian Kiểm Tra Dấu Trang (Bookmark Audit Studio) — trạm quản lý dấu trang 100% cục bộ và mã nguồn mở.',
   footerHome: 'Trang chủ',
   footerDocs: 'Hướng dẫn'

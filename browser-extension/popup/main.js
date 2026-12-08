@@ -1,10 +1,9 @@
 import { createApp, ref, watchEffect } from 'vue';
 import PopupApp from './PopupApp.vue';
-import { locales } from '../dashboard/preferences.js';
+import { locales, themes } from '../dashboard/preferences.js';
 import './popup.css';
 
 const system = matchMedia('(prefers-color-scheme: dark)');
-const themes = ['light', 'dark', 'auto'];
 const language = ref('zh-TW');
 const theme = ref('auto');
 function readPreferences() {

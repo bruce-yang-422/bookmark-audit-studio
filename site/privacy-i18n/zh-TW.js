@@ -75,6 +75,7 @@ window.BAS_PRIVACY_I18N.register('zh-TW', {
   s8Title: '8. 政策修訂與聯絡方式',
   s8p1: '本政策適用於本擴充功能的所有版本。如果未來因應功能調整或法規更新而修訂內容，最新版會直接公布在這個頁面並更新上方的「最後更新」日期。',
   s8p2: '本專案以 MIT License 公開所有原始碼，人人都能直接檢視。如果你對本隱私權政策有任何疑問、法規問題或安全回報，歡迎到官方 GitHub 專案頁建立 Issue 與維護者聯繫。',
+  visualCaption: "圖解：書籤明細與摘要完全保存在你的本機瀏覽器資料庫（IndexedDB），不經過開發者雲端伺服器；僅在你主動觸發檢查、查詢 Wayback 或確認使用自訂 AI 金鑰時才會直接對外連線。",
   footerNote: '書籤檢測分類工作室（Bookmark Audit Studio）— 資料 100% 留在本機、開源透明的瀏覽器書籤整理工具。',
   footerHome: '介紹首頁',
   footerDocs: '操作說明書'

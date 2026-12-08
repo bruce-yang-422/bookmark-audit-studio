@@ -75,6 +75,7 @@ window.BAS_PRIVACY_I18N.register('ko', {
   s8Title: '8. 방침 변경 및 문의처',
   s8p1: '본 방침은 모든 버전에 공통 적용됩니다. 기능 또는 법령 변경으로 개정될 경우 본 페이지에 최신 내용을 게시하고 최종 업데이트 날짜를 갱신합니다.',
   s8p2: '본 프로젝트는 MIT 라이선스 오픈소스로 전체 코드가 공개되어 있습니다. 개인정보 관련 문의나 보안 제보는 공식 GitHub 저장소 Issue를 통해 연락해 주십시오.',
+  visualCaption: "그림 설명: 북마크와 요약은 개발자 서버 없이 내 브라우저의 로컬 저장소(IndexedDB)에만 보관됩니다. 외부 연결은 링크 검사, Wayback 조회 또는 사용자가 확인한 AI 호출 시에만 이루어집니다.",
   footerNote: '북마크 검사 및 정리(Bookmark Audit Studio) — 100% 로컬 우선 오픈소스 북마크 워크스테이션.',
   footerHome: '소개 홈',
   footerDocs: '사용 설명서'

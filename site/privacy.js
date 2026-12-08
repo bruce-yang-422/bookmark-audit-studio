@@ -126,6 +126,14 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-checked', String(active));
     });
+
+    const svgSuffix = normalized === 'zh-TW'
+      ? ''
+      : (normalized === 'ja' || normalized === 'es' ? `.${normalized}` : '.en');
+    document.querySelectorAll('img[data-visual-id]').forEach((img) => {
+      const id = img.getAttribute('data-visual-id');
+      img.src = `./site/images/${id}${svgSuffix}.svg`;
+    });
   }
 
   function bindEvents() {

@@ -485,6 +485,17 @@
           <p data-i18n="statesSub">綜合網址回應、轉跳去向、安全憑證與網頁開頭 50KB 實際內容，揪出假正常的待售網域與易主網站，大大減少誤刪好站的風險。</p>
         </div>
 
+        <div class="visual-story">
+          <figure class="visual-figure">
+            <img src="./site/images/visual-audit-radar.svg" data-visual-id="visual-audit-radar" alt="8-State Bookmark Link Audit Flow Illustration" loading="lazy" />
+          </figure>
+          <div class="visual-copy">
+            <span class="chrome-badge" style="align-self:flex-start;" data-i18n="visAuditTag">圖解：智慧檢查分流</span>
+            <h3 data-i18n="visAuditTitle">只抓開頭 50KB，一次看清每個書籤的真實狀況</h3>
+            <p data-i18n="visAuditDesc">每一筆書籤都會經過狀態碼、憑證與內容特徵檢查：正常網站直接抓前 300 字摘要，失效或過期廣告頁自動查詢 Wayback 歷史存檔，遇到 Cloudflare 驗證擋下也不直接判死，而是改開背景分頁確認真正畫面。</p>
+          </div>
+        </div>
+
         <div class="state-filter-bar" role="group" aria-label="Filter states by validity">
           <button type="button" class="chip-btn active" data-state-filter="all" data-i18n="sfAll">全部 8 種</button>
           <button type="button" class="chip-btn" data-state-filter="true" data-i18n="sfValid">正常可用 (true)</button>
@@ -585,6 +596,17 @@
           <p data-i18n="audSub">不論你在做個人知識庫、寫程式查文件、在公司和家裡同步書籤，或需要整理主題清單，都能順手上手。</p>
         </div>
 
+        <div class="visual-story reverse">
+          <div class="visual-copy">
+            <span class="chrome-badge" style="align-self:flex-start;" data-i18n="visKbTag">圖解：從隨手存到知識庫</span>
+            <h3 data-i18n="visKbTitle">從瀏覽器隨手收藏，一路整理成能帶走的個人資料庫</h3>
+            <p data-i18n="visKbDesc">先用 380px 小視窗在瀏覽當下補好標籤與備註，再透過工作台擷取前 300 字重點摘要、套用規則或 AI 分類，最後依需要匯出成 Markdown（轉存 Notion / Obsidian）、Excel 試算表 CSV、JSON 備份或乾淨的瀏覽器書籤 HTML。</p>
+          </div>
+          <figure class="visual-figure">
+            <img src="./site/images/visual-knowledge-library.svg" data-visual-id="visual-knowledge-library" alt="From Quick Bookmark Popup to Knowledge Base Export Illustration" loading="lazy" />
+          </figure>
+        </div>
+
         <div class="audience-grid">
           <article class="audience-card">
             <span class="audience-tag" data-i18n="aud1Tag">個人知識管理</span>
@@ -659,6 +681,9 @@
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7l2 3h9v11H3z"/><path d="M9 14h6m-2-2 2 2-2 2"/></svg>
               <span data-i18n="c1Title">移動資料夾先預覽草稿，後悔也能一鍵復原</span>
             </h3>
+            <figure class="callout-visual">
+              <img src="./site/images/visual-folder-draft.svg" data-visual-id="visual-folder-draft" alt="Folder Draft Preview, Batch Save, and One-Click Rollback Diagram" loading="lazy" />
+            </figure>
             <p data-i18n="c1Desc">整理上百個資料夾不用每拖一次就改到瀏覽器。所有拖曳、改順序與調整層級都會先暫存在預覽畫面裡，排滿意了再按「儲存所有移動」一次生效；萬一改變心意，按一下「復原上次儲存」就能整批退回原樣。</p>
             <div class="kbd-row">
               <span class="kbd-chip"><kbd>↑</kbd> <kbd>↓</kbd> <span data-i18n="kbdReorder">調整同層順序</span></span>
@@ -673,6 +698,9 @@
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.6 7.8 8 9 4.4-1.2 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
               <span data-i18n="c2Title">資料 100% 留在本機，隱私透明看得見</span>
             </h3>
+            <figure class="callout-visual">
+              <img src="./site/images/visual-local-vault.svg" data-visual-id="visual-local-vault" alt="100% Local On-Device Storage and Zero Backend Privacy Diagram" loading="lazy" />
+            </figure>
             <p data-i18n="c2Desc">本專案沒有架設任何雲端伺服器。你的所有書籤明細與摘要都只存在自己電腦的瀏覽器資料庫裡，設定也只留在本機。只有在檢查網址、查 Wayback 歷史存檔，或你自己填金鑰並點確認用 AI 時才會對外連線；匯出設定檔時預設也不會包含 API 金鑰。</p>
             <div class="kbd-row">
               <span class="kbd-chip" data-i18n="priv1">資料只存本機電腦</span>
@@ -788,6 +816,10 @@ npm test</code></pre>
           <h2 data-i18n="archHeading">清楚俐落的三層本機架構，完全免架伺服器</h2>
           <p data-i18n="archSub">採用 Chrome / Edge Manifest V3 標準，以 Vite 7 同時打包隨手收藏小視窗與全螢幕工作台，核心邏輯純本機執行。</p>
         </div>
+
+        <figure class="arch-diagram-frame">
+          <img src="./site/images/visual-architecture.svg" data-visual-id="visual-architecture" alt="Three-Layer Local Extension Architecture Diagram" loading="lazy" />
+        </figure>
 
         <div class="arch-grid">
           <div class="arch-layer">

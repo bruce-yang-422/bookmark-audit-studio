@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 390" width="760" height="390" role="img" aria-label="Diagrama de auditoría inteligente de 8 estados">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="760" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="55%" stop-color="#111C3A"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <radialGradient id="glowC" cx="38%" cy="50%" r="36%">
+      <stop offset="0%" stop-color="#4F6BF6" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#4F6BF6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#FFFFFF" fill-opacity="0.06"/>
+    </pattern>
+    <linearGradient id="prism" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="760" height="390" rx="18" fill="url(#bg)"/>
+  <rect width="760" height="390" rx="18" fill="url(#dots)"/>
+  <rect width="760" height="390" rx="18" fill="url(#glowC)"/>
+  <rect x="1" y="1" width="758" height="388" rx="17" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+
+  <!-- Left: Input Cards -->
+  <g transform="translate(24, 38)">
+    <rect width="150" height="64" rx="12" fill="#1E293B" stroke="#F87171" stroke-opacity="0.6" stroke-width="1.5"/>
+    <circle cx="26" cy="32" r="11" fill="#EF4444" fill-opacity="0.25"/>
+    <path d="M21 27l10 10M31 27l-10 10" stroke="#FCA5A5" stroke-width="2.4" stroke-linecap="round"/>
+    <text x="50" y="38" fill="#FECACA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="800">404</text>
+
+    <g transform="translate(0, 82)">
+      <rect width="150" height="64" rx="12" fill="#1E293B" stroke="#FBBF24" stroke-opacity="0.6" stroke-width="1.5"/>
+      <circle cx="26" cy="32" r="11" fill="#F59E0B" fill-opacity="0.25"/>
+      <path d="M26 25v8m0 4h.01" stroke="#FDE68A" stroke-width="2.6" stroke-linecap="round"/>
+      <text x="50" y="38" fill="#FDE68A" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="800">200?</text>
+    </g>
+
+    <g transform="translate(0, 164)">
+      <rect width="150" height="64" rx="12" fill="#1E293B" stroke="#A78BFA" stroke-opacity="0.65" stroke-width="1.5"/>
+      <circle cx="26" cy="32" r="11" fill="#8B5CF6" fill-opacity="0.28"/>
+      <path d="M26 24l7 3v5c0 3.5-3 6-7 7.2-4-1.2-7-3.7-7-7.2v-5z" fill="none" stroke="#EDE9FE" stroke-width="2"/>
+      <text x="50" y="38" fill="#EDE9FE" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="800">403</text>
+    </g>
+
+    <g transform="translate(0, 246)">
+      <rect width="150" height="64" rx="12" fill="#1E293B" stroke="#34D399" stroke-opacity="0.6" stroke-width="1.5"/>
+      <circle cx="26" cy="32" r="11" fill="#10B981" fill-opacity="0.25"/>
+      <path d="M20 32l4.5 4.5L33 27" fill="none" stroke="#6EE7B7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="50" y="38" fill="#A7F3D0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="800">200</text>
+    </g>
+  </g>
+
+  <!-- Input Lines -->
+  <g fill="none" stroke="#60A5FA" stroke-opacity="0.55" stroke-width="2.2" stroke-dasharray="5 5">
+    <path d="M174 70 C 210 70, 212 162, 242 178"/>
+    <path d="M174 152 C 208 152, 216 184, 240 188"/>
+    <path d="M174 234 C 208 234, 216 206, 240 202"/>
+    <path d="M174 316 C 210 316, 212 228, 242 212"/>
+  </g>
+
+  <!-- Center Lens -->
+  <g transform="translate(308, 195)">
+    <circle r="66" fill="#0F172A" stroke="url(#prism)" stroke-width="3.2"/>
+    <circle r="46" fill="#4F6BF6" fill-opacity="0.2"/>
+    <path d="M-16 -24h32a6 6 0 0 1 6 6v42l-22-14-22 14v-42a6 6 0 0 1 6-6z" fill="#E0E7FF"/>
+    <path d="M-9 -4l7 7 13-14" fill="none" stroke="#059669" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="-52" y="48" width="104" height="30" rx="15" fill="#1D4ED8" stroke="#93C5FD" stroke-width="1.5"/>
+    <text x="0" y="68" text-anchor="middle" fill="#FFFFFF" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="800">50 KB MÁX</text>
+  </g>
+
+  <!-- Output Fan -->
+  <g fill="none" stroke-width="2.6" stroke-linecap="round">
+    <path d="M374 172 C 402 158, 404 72, 434 72" stroke="#34D399"/>
+    <path d="M376 188 C 404 186, 406 154, 434 154" stroke="#F87171"/>
+    <path d="M376 204 C 404 206, 406 236, 434 236" stroke="#FBBF24"/>
+    <path d="M374 220 C 402 234, 404 318, 434 318" stroke="#A78BFA"/>
+  </g>
+
+  <!-- Right: 4 High-Contrast Outcome Cards -->
+  <g transform="translate(440, 34)">
+    <rect width="296" height="72" rx="12" fill="#0F172A" stroke="#10B981" stroke-opacity="0.7" stroke-width="1.6"/>
+    <text x="18" y="32" fill="#6EE7B7" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16" font-weight="800">VÁLIDO</text>
+    <rect x="192" y="12" width="90" height="24" rx="12" fill="#10B981" fill-opacity="0.24"/>
+    <text x="237" y="29" text-anchor="middle" fill="#ECFDF5" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="700">300 CAR.</text>
+    <text x="18" y="56" fill="#E2E8F0" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="500">Resumen y etiquetas</text>
+
+    <g transform="translate(0, 82)">
+      <rect width="296" height="72" rx="12" fill="#0F172A" stroke="#EF4444" stroke-opacity="0.7" stroke-width="1.6"/>
+      <text x="18" y="32" fill="#FCA5A5" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16" font-weight="800">ROTO / VENTA</text>
+      <rect x="192" y="12" width="90" height="24" rx="12" fill="#EF4444" fill-opacity="0.24"/>
+      <text x="237" y="29" text-anchor="middle" fill="#FEF2F2" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="700">WAYBACK</text>
+      <text x="18" y="56" fill="#E2E8F0" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="500">Busca copias históricas</text>
+    </g>
+
+    <g transform="translate(0, 164)">
+      <rect width="296" height="72" rx="12" fill="#0F172A" stroke="#F59E0B" stroke-opacity="0.7" stroke-width="1.6"/>
+      <text x="18" y="32" fill="#FDE68A" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16" font-weight="800">TIEMPO / SSL</text>
+      <rect x="198" y="12" width="84" height="24" rx="12" fill="#F59E0B" fill-opacity="0.24"/>
+      <text x="240" y="29" text-anchor="middle" fill="#FFFBEB" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="700">REVISAR</text>
+      <text x="18" y="56" fill="#E2E8F0" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="500">Reintento o revisión</text>
+    </g>
+
+    <g transform="translate(0, 246)">
+      <rect width="296" height="72" rx="12" fill="#0F172A" stroke="#8B5CF6" stroke-opacity="0.75" stroke-width="1.6"/>
+      <text x="18" y="32" fill="#DDD6FE" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16" font-weight="800">BLOQUEO WAF</text>
+      <rect x="188" y="12" width="94" height="24" rx="12" fill="#8B5CF6" fill-opacity="0.28"/>
+      <text x="235" y="29" text-anchor="middle" fill="#F5F3FF" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="700">PESTAÑA</text>
+      <text x="18" y="56" fill="#E2E8F0" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="500">Verifica en 2.º plano</text>
+    </g>
+  </g>
+</svg>

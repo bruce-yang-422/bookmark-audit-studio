@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" width="760" height="360" role="img" aria-label="クイック保存から個人ナレッジベースへの整理図解">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="760" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="50%" stop-color="#131F42"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#FFFFFF" fill-opacity="0.06"/>
+    </pattern>
+  </defs>
+
+  <rect width="760" height="360" rx="18" fill="url(#bg)"/>
+  <rect width="760" height="360" rx="18" fill="url(#dots)"/>
+  <rect x="1" y="1" width="758" height="358" rx="17" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+
+  <!-- Col 1: Quick Popup -->
+  <g transform="translate(24, 34)">
+    <rect width="206" height="292" rx="14" fill="#0F172A" stroke="#60A5FA" stroke-opacity="0.6" stroke-width="1.6"/>
+    <rect width="206" height="44" rx="14" fill="#1E293B"/>
+    <rect y="30" width="206" height="14" fill="#1E293B"/>
+    <rect x="14" y="12" width="20" height="20" rx="5" fill="#4F6BF6"/>
+    <path d="M20 16h8v12l-4-3-4 3z" fill="#FFFFFF"/>
+    <text x="42" y="28" fill="#FFFFFF" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="14" font-weight="800">クイック保存</text>
+
+    <rect x="14" y="60" width="178" height="28" rx="7" fill="#1E293B" stroke="#334155"/>
+    <rect x="24" y="71" width="128" height="7" rx="3.5" fill="#E2E8F0"/>
+
+    <rect x="14" y="102" width="178" height="28" rx="7" fill="#1E293B" stroke="#334155"/>
+    <rect x="24" y="113" width="96" height="7" rx="3.5" fill="#93C5FD"/>
+
+    <rect x="14" y="146" width="56" height="26" rx="13" fill="#4F6BF6" fill-opacity="0.34"/>
+    <text x="42" y="164" text-anchor="middle" fill="#EFF6FF" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="12.5" font-weight="700">#メモ</text>
+    <rect x="75" y="146" width="58" height="26" rx="13" fill="#10B981" fill-opacity="0.3"/>
+    <text x="104" y="164" text-anchor="middle" fill="#ECFDF5" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="12.5" font-weight="700">#公式</text>
+    <rect x="138" y="146" width="54" height="26" rx="13" fill="#8B5CF6" fill-opacity="0.34"/>
+    <text x="165" y="164" text-anchor="middle" fill="#F5F3FF" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="12.5" font-weight="700">#整理</text>
+
+    <rect x="14" y="186" width="178" height="44" rx="7" fill="#1E293B" stroke="#334155"/>
+    <rect x="24" y="199" width="144" height="6" rx="3" fill="#94A3B8"/>
+    <rect x="24" y="213" width="102" height="6" rx="3" fill="#64748B"/>
+
+    <rect x="82" y="244" width="110" height="32" rx="8" fill="#2563EB"/>
+    <text x="137" y="265" text-anchor="middle" fill="#FFFFFF" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="13.5" font-weight="800">保存して確認</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 (solid crisp stroke) -->
+  <g transform="translate(238, 180)">
+    <line x1="0" y1="0" x2="24" y2="0" stroke="#34D399" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M17 -7l8 7-8 7" fill="none" stroke="#34D399" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Col 2: Summary + Organized Tree -->
+  <g transform="translate(272, 34)">
+    <rect width="214" height="292" rx="14" fill="#0F172A" stroke="#8B5CF6" stroke-opacity="0.65" stroke-width="1.6"/>
+    <rect x="14" y="16" width="90" height="28" rx="14" fill="#8B5CF6" fill-opacity="0.3"/>
+    <text x="59" y="35" text-anchor="middle" fill="#F5F3FF" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="12.5" font-weight="800">300字要約</text>
+    <rect x="110" y="16" width="90" height="28" rx="14" fill="#10B981" fill-opacity="0.28"/>
+    <text x="155" y="35" text-anchor="middle" fill="#ECFDF5" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="12.5" font-weight="800">ルール＋AI</text>
+
+    <rect x="14" y="58" width="186" height="96" rx="10" fill="#1E293B" stroke="#334155"/>
+    <rect x="26" y="72" width="142" height="9" rx="4.5" fill="#F8FAFC"/>
+    <rect x="26" y="92" width="162" height="7" rx="3.5" fill="#94A3B8"/>
+    <rect x="26" y="108" width="152" height="7" rx="3.5" fill="#94A3B8"/>
+    <rect x="26" y="124" width="118" height="7" rx="3.5" fill="#64748B"/>
+
+    <g transform="translate(14, 168)">
+      <rect width="186" height="108" rx="10" fill="#1E293B" stroke="#4F6BF6" stroke-opacity="0.45"/>
+      <text x="14" y="28" fill="#FFFFFF" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="14" font-weight="800">整理済みフォルダー</text>
+      <line x1="22" y1="40" x2="22" y2="86" stroke="#64748B" stroke-width="2"/>
+      <line x1="22" y1="58" x2="36" y2="58" stroke="#64748B" stroke-width="2"/>
+      <line x1="22" y1="86" x2="36" y2="86" stroke="#64748B" stroke-width="2"/>
+      <rect x="38" y="48" width="134" height="18" rx="5" fill="#10B981" fill-opacity="0.24"/>
+      <rect x="46" y="54" width="90" height="6" rx="3" fill="#A7F3D0"/>
+      <rect x="38" y="76" width="118" height="18" rx="5" fill="#334155"/>
+      <rect x="46" y="82" width="76" height="6" rx="3" fill="#CBD5E1"/>
+    </g>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <g transform="translate(494, 180)">
+    <line x1="0" y1="0" x2="24" y2="0" stroke="#34D399" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M17 -7l8 7-8 7" fill="none" stroke="#34D399" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Col 3: 4 Portable Outputs -->
+  <g transform="translate(528, 34)">
+    <rect width="208" height="64" rx="12" fill="#0F172A" stroke="#34D399" stroke-opacity="0.65" stroke-width="1.5"/>
+    <rect x="10" y="14" width="52" height="36" rx="8" fill="#10B981" fill-opacity="0.24"/>
+    <text x="36" y="37" text-anchor="middle" fill="#A7F3D0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="800">.MD</text>
+    <text x="72" y="30" fill="#FFFFFF" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="15" font-weight="800">Markdown</text>
+    <text x="72" y="50" fill="#CBD5E1" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="12.5">Notion / Obsidian</text>
+
+    <g transform="translate(0, 76)">
+      <rect width="208" height="64" rx="12" fill="#0F172A" stroke="#38BDF8" stroke-opacity="0.6" stroke-width="1.5"/>
+      <rect x="10" y="14" width="52" height="36" rx="8" fill="#0284C7" fill-opacity="0.28"/>
+      <text x="36" y="37" text-anchor="middle" fill="#BAE6FD" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="800">.CSV</text>
+      <text x="72" y="30" fill="#FFFFFF" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="15" font-weight="800">表計算 CSV</text>
+      <text x="72" y="50" fill="#CBD5E1" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="12.5">編集後に安全結合</text>
+    </g>
+
+    <g transform="translate(0, 152)">
+      <rect width="208" height="64" rx="12" fill="#0F172A" stroke="#A78BFA" stroke-opacity="0.6" stroke-width="1.5"/>
+      <rect x="10" y="14" width="52" height="36" rx="8" fill="#7C3AED" fill-opacity="0.28"/>
+      <text x="36" y="37" text-anchor="middle" fill="#EDE9FE" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="800">.JSON</text>
+      <text x="72" y="30" fill="#FFFFFF" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="15" font-weight="800">JSON 保存</text>
+      <text x="72" y="50" fill="#CBD5E1" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="12.5">データ＋ルール</text>
+    </g>
+
+    <g transform="translate(0, 228)">
+      <rect width="208" height="64" rx="12" fill="#0F172A" stroke="#60A5FA" stroke-opacity="0.65" stroke-width="1.5"/>
+      <rect x="10" y="14" width="52" height="36" rx="8" fill="#2563EB" fill-opacity="0.3"/>
+      <text x="36" y="37" text-anchor="middle" fill="#DBEAFE" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="800">.HTML</text>
+      <text x="72" y="30" fill="#FFFFFF" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="15" font-weight="800">HTML 反映</text>
+      <text x="72" y="50" fill="#CBD5E1" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif" font-size="12.5">Chrome / Edge</text>
+    </g>
+  </g>
+</svg>

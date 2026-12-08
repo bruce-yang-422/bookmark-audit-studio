@@ -15,8 +15,8 @@ export const locales = {
 };
 
 const views = ['all', 'tasks', 'categories', 'folders', 'cleanup', 'settings'];
-const themes = ['light', 'dark', 'auto'];
-const themeIcons = ['sun', 'moon', 'system'];
+export const themes = ['light', 'dark', 'auto'];
+export const themeIcons = ['sun', 'moon', 'system'];
 const storedLocale = localStorage.getItem('interfaceLocale');
 export const locale = Object.hasOwn(locales, storedLocale) ? storedLocale : 'zh-TW';
 export const phrases = locales[locale];

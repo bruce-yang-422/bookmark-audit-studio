@@ -11,7 +11,7 @@ import '@arco-design/web-vue/es/textarea/style/css.js';
 import { CHECK_RESULT_META, MSG_TYPE } from '../lib/constants.js';
 import { suggestBookmarkTags } from '../lib/classifier.js';
 import { popupBookmarkUrl } from '../lib/popup-context.js';
-import { locales } from '../dashboard/preferences.js';
+import { locales, themes, themeIcons } from '../dashboard/preferences.js';
 import { popupMessage } from './messages.js';
 
 const props = defineProps({
@@ -41,17 +41,9 @@ const folders = computed(() => Array.from(folderIndex.value.values(), ({ id, tit
   value: id, label: path, title, parentPath: folderIndex.value.get(parentId)?.path || '',
 })));
 const selectedParentPath = computed(() => folders.value.find(({ value }) => value === form.folderId)?.parentPath);
-const themeIcon = computed(() => ({ auto: 'system', light: 'sun', dark: 'moon' })[props.theme.value]);
-const themeOptions = [{ value: 'auto', icon: 'system', label: 13 }, { value: 'light', icon: 'sun', label: 11 }, { value: 'dark', icon: 'moon', label: 12 }];
-const themeMenu = ref(null);
-function closeThemeMenu() {
-  themeMenu.value.open = false;
-  themeMenu.value.querySelector('summary').focus();
-}
-function chooseTheme(value) {
-  props.changeTheme(value);
-  closeThemeMenu();
-}
+const themeIndex = computed(() => themes.indexOf(props.theme.value));
+const nextThemeIndex = computed(() => (themeIndex.value + 1) % themes.length);
+const themeTitle = computed(() => `${labels.value[themeIndex.value + 11]} → ${labels.value[nextThemeIndex.value + 11]}`);
 const suggestedFolder = computed(() => {
   const name = context.value?.suggestedCategory;
   if (bookmark.value || !name || name === '未分類') return null;
@@ -200,21 +192,10 @@ onUnmounted(() => chrome.runtime.onMessage.removeListener(onState));
       <select id="popupLanguage" :value="language.value" :aria-label="labels[10]" @change="changeLanguage($event.target.value)">
         <option v-for="(messages, code) in locales" :key="code" :value="code">{{ messages[0] }}</option>
       </select>
-      <details ref="themeMenu" class="popup-theme-control"
-        @keydown.esc.stop.prevent="closeThemeMenu"
-        @focusout="(event) => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }">
-        <summary id="popupTheme" :aria-label="`${t('色彩主題')} · ${labels[theme.value === 'auto' ? 13 : theme.value === 'light' ? 11 : 12]}`">
-          <svg class="popup-icon" aria-hidden="true"><use :href="`icons/interface.svg#${themeIcon}`" /></svg>
-          <svg class="popup-theme-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4 3 3 3-3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        </summary>
-        <div class="popup-theme-options">
-          <button v-for="option in themeOptions" :key="option.value" type="button" :data-theme-option="option.value"
-            :aria-pressed="theme.value === option.value" @click="chooseTheme(option.value)">
-            <svg class="popup-icon" aria-hidden="true"><use :href="`icons/interface.svg#${option.icon}`" /></svg>
-            {{ labels[option.label] }}
-          </button>
-        </div>
-      </details>
+      <button id="popupTheme" class="popup-theme-control" type="button" :data-theme-choice="theme.value"
+        :aria-label="themeTitle" :title="themeTitle" @click="changeTheme(themes[nextThemeIndex])">
+        <svg class="popup-icon" aria-hidden="true"><use :href="`icons/interface.svg#${themeIcons[themeIndex]}`" /></svg>
+      </button>
     </div>
     <p v-if="loading" class="popup-empty" role="status">{{ t('正在讀取分頁…') }}</p>
     <div v-else-if="!url || !context" class="popup-empty">
@@ -266,11 +247,11 @@ onUnmounted(() => chrome.runtime.onMessage.removeListener(onState));
         <div class="popup-field">
           <div class="popup-field-heading">
             <label for="popupTags">{{ t('標籤') }}</label>
-            <Button size="mini" type="text" :disabled="busy" @click="supplementTags">{{ t('依內容補標籤') }}</Button>
+            <Button class="popup-supplement" size="mini" type="text" :disabled="busy" @click="supplementTags">{{ t('依內容補標籤') }}</Button>
           </div>
           <InputTag id="popupTags" v-model="form.tags" :placeholder="t('輸入後按 Enter')" :disabled="busy" />
         </div>
-        <label class="popup-field">{{ t('備註') }}<Textarea v-model="form.notes" :rows="2" :disabled="busy" /></label>
+        <label class="popup-field">{{ t('備註') }}<Textarea v-model="form.notes" :rows="1" :disabled="busy" /></label>
         <div class="popup-check-option">
           <Checkbox v-model="form.check" :disabled="busy">{{ t('儲存後檢測網址與擷取摘要') }}</Checkbox>
         </div>

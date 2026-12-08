@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" width="640" height="230" role="img" aria-label="Borrador de carpetas, guardado por lotes y deshacer en un clic">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="230" rx="16" fill="url(#bg)"/>
+  <rect x="1" y="1" width="638" height="228" rx="15" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5"/>
+
+  <!-- Step 1 -->
+  <g transform="translate(20, 20)">
+    <rect width="184" height="190" rx="12" fill="#1E293B" stroke="#60A5FA" stroke-opacity="0.7" stroke-dasharray="5 4" stroke-width="1.8"/>
+    <rect x="12" y="14" width="118" height="28" rx="8" fill="#2563EB" fill-opacity="0.35"/>
+    <text x="71" y="33" text-anchor="middle" fill="#EFF6FF" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="800">1. BORRADOR</text>
+
+    <rect x="12" y="54" width="160" height="26" rx="6" fill="#0F172A"/>
+    <rect x="22" y="64" width="84" height="6" rx="3" fill="#64748B"/>
+
+    <rect x="18" y="90" width="154" height="44" rx="8" fill="#1D4ED8" fill-opacity="0.45" stroke="#93C5FD" stroke-width="1.6"/>
+    <text x="30" y="117" fill="#BFDBFE" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="800">⠿</text>
+    <text x="48" y="117" fill="#FFFFFF" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14.5" font-weight="800">Arrastra / Flechas</text>
+
+    <rect x="12" y="144" width="160" height="26" rx="6" fill="#0F172A"/>
+    <rect x="22" y="154" width="96" height="6" rx="3" fill="#64748B"/>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <g transform="translate(210, 115)">
+    <line x1="0" y1="0" x2="18" y2="0" stroke="#34D399" stroke-width="3" stroke-linecap="round"/>
+    <path d="M12 -6l7 6-7 6" fill="none" stroke="#34D399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Step 2 -->
+  <g transform="translate(236, 20)">
+    <rect width="174" height="190" rx="12" fill="#1E293B" stroke="#34D399" stroke-opacity="0.7" stroke-width="1.8"/>
+    <rect x="12" y="14" width="114" height="28" rx="8" fill="#10B981" fill-opacity="0.28"/>
+    <text x="69" y="33" text-anchor="middle" fill="#ECFDF5" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="800">2. GUARDAR</text>
+
+    <circle cx="87" cy="102" r="34" fill="#10B981" fill-opacity="0.24" stroke="#34D399" stroke-width="2.5"/>
+    <path d="M73 102l10 10 20-21" fill="none" stroke="#A7F3D0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="87" y="168" text-anchor="middle" fill="#FFFFFF" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14.5" font-weight="800">Aplica cambios</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <g transform="translate(416, 115)">
+    <line x1="0" y1="0" x2="18" y2="0" stroke="#A78BFA" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 4"/>
+    <path d="M12 -6l7 6-7 6" fill="none" stroke="#A78BFA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Step 3 -->
+  <g transform="translate(442, 20)">
+    <rect width="178" height="190" rx="12" fill="#1E293B" stroke="#A78BFA" stroke-opacity="0.7" stroke-width="1.8"/>
+    <rect x="12" y="14" width="120" height="28" rx="8" fill="#8B5CF6" fill-opacity="0.32"/>
+    <text x="72" y="33" text-anchor="middle" fill="#F5F3FF" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="800">3. DESHACER</text>
+
+    <g transform="translate(89, 102)">
+      <circle r="34" fill="#8B5CF6" fill-opacity="0.24" stroke="#A78BFA" stroke-width="2.5"/>
+      <path d="M-12 -4h17a11 11 0 1 1 0 22h-12" fill="none" stroke="#F5F3FF" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M-7 -12l-9 8 9 8" fill="none" stroke="#F5F3FF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="89" y="168" text-anchor="middle" fill="#FFFFFF" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14.5" font-weight="800">Revierte en 1 clic</text>
+  </g>
+</svg>

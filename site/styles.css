@@ -1694,6 +1694,111 @@ code.inline-code {
   color: var(--primary);
 }
 
+/* Visual Storytelling & Illustrated Figures */
+.visual-story {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 22px 26px;
+  margin-bottom: 34px;
+  box-shadow: var(--shadow-sm);
+}
+
+.visual-story.reverse {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+}
+
+.visual-figure {
+  margin: 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #0b1120;
+  box-shadow: var(--shadow-md);
+}
+
+.visual-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.visual-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.visual-copy h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.32;
+}
+
+.visual-copy p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+  line-height: 1.68;
+}
+
+.callout-visual {
+  margin: 6px 0 2px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #0b1120;
+}
+
+.callout-visual img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.arch-diagram-frame {
+  margin: 0 0 26px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  background: #0b1120;
+}
+
+.arch-diagram-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.policy-visual-figure {
+  margin: 0;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.policy-visual-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #0b1120;
+}
+
+.policy-visual-figure figcaption {
+  padding: 12px 18px;
+  font-size: 0.84rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+
 /* Pain Points Comparison */
 .compare-grid {
   display: grid;
@@ -2210,7 +2315,9 @@ code.inline-code {
     grid-template-columns: 1fr;
     padding: 22px;
   }
-  .compare-grid {
+  .compare-grid,
+  .visual-story,
+  .visual-story.reverse {
     grid-template-columns: 1fr;
   }
   .compare-card.wide,
