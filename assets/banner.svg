@@ -1,188 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="wfTitle wfDesc">
-  <title id="wfTitle">書籤檢測分類工作室 — 四步驟本地運作流程</title>
-  <desc id="wfDesc">4:1 流程總覽橫幅：1. 三軌匯入書籤 → 2. 八類存活檢測與 WAF 補抓 → 3. 前 300 字摘要與規則/AI 分類 → 4. 雙向同步瀏覽器資料夾與多格式匯出。</desc>
-
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300" role="img" aria-labelledby="bannerTitle bannerDescription">
+  <title id="bannerTitle">書籤檢測分類工作室功能總覽</title>
+  <desc id="bannerDescription">收藏與匯入、檢測連結、整理標籤與資料夾。</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="320" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0B1120"/>
-      <stop offset="50%" stop-color="#111C3A"/>
-      <stop offset="100%" stop-color="#172554"/>
+    <linearGradient id="background" x1="0" y1="0" x2="1280" y2="300" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B1120"/>
+      <stop offset="1" stop-color="#18264A"/>
     </linearGradient>
-
-    <radialGradient id="g1" cx="15%" cy="20%" r="35%">
-      <stop offset="0%" stop-color="#4F6BF6" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#4F6BF6" stop-opacity="0"/>
-    </radialGradient>
-
-    <radialGradient id="g2" cx="85%" cy="85%" r="35%">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
-    </radialGradient>
-
-    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1" fill="#FFFFFF" fill-opacity="0.07"/>
-    </pattern>
-
-    <linearGradient id="arrowGrad" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#4F6BF6"/>
-      <stop offset="100%" stop-color="#34D399"/>
-    </linearGradient>
-
-    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
-      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#020617" flood-opacity="0.45"/>
-    </filter>
   </defs>
-
-  <!-- Canvas -->
-  <rect width="1280" height="320" rx="18" fill="url(#bg)"/>
-  <rect width="1280" height="320" rx="18" fill="url(#dots)"/>
-  <rect width="1280" height="320" rx="18" fill="url(#g1)"/>
-  <rect width="1280" height="320" rx="18" fill="url(#g2)"/>
-  <rect x="1" y="1" width="1278" height="318" rx="17" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5"/>
-
-  <!-- Section Eyebrow Header -->
-  <text x="44" y="42" fill="#93C5FD" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="13" font-weight="700" letter-spacing="1.6">
-    END-TO-END LOCAL WORKFLOW  ·  全本機四步驟處理管線
-  </text>
-  <text x="1236" y="42" text-anchor="end" fill="#64748B" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="12.5" font-weight="600">
-    IndexedDB 持久化 · 零外部伺服器
-  </text>
-  <line x1="44" y1="56" x2="1236" y2="56" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1"/>
-
-  <!-- STEP 1: IMPORT -->
-  <g transform="translate(44, 78)" filter="url(#shadow)">
-    <rect width="268" height="206" rx="14" fill="#0F172A" fill-opacity="0.82" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1.2"/>
-    <rect x="18" y="18" width="48" height="22" rx="6" fill="#0284C7" fill-opacity="0.25"/>
-    <text x="42" y="33" text-anchor="middle" fill="#7DD3FC" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">STEP 1</text>
-
-    <!-- Folder/Import Vector Icon -->
-    <g transform="translate(216, 16)" stroke="#38BDF8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 10V6a2 2 0 0 1 2-2h6l2 2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>
-      <path d="M15 11v7m-3-3 3 3 3-3"/>
-    </g>
-
-    <text x="18" y="72" fill="#FFFFFF" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="19" font-weight="800">三軌匯入書籤</text>
-    <text x="18" y="96" fill="#94A3B8" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="12.5">完整保留巢狀資料夾與原標題</text>
-
-    <g transform="translate(18, 116)">
-      <rect width="232" height="22" rx="5" fill="#1E293B"/>
-      <text x="10" y="15" fill="#E2E8F0" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="11.5">• 瀏覽器即時書籤 (Bookmarks API)</text>
-      <rect y="27" width="232" height="22" rx="5" fill="#1E293B"/>
-      <text x="10" y="42" fill="#E2E8F0" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="11.5">• 外部匯出檔 (bookmarks*.html)</text>
-      <rect y="54" width="232" height="22" rx="5" fill="#1E293B"/>
-      <text x="10" y="69" fill="#E2E8F0" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="11.5">• CSV / JSON 編輯回寫與跨機還原</text>
-    </g>
-  </g>
-
-  <!-- Connector 1 -> 2 -->
-  <g transform="translate(318, 174)">
-    <line x1="0" y1="6" x2="22" y2="6" stroke="url(#arrowGrad)" stroke-width="2.5" stroke-linecap="round"/>
-    <path d="M17 1l6 5-6 5" fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-
-  <!-- STEP 2: AUDIT ENGINE -->
-  <g transform="translate(348, 78)" filter="url(#shadow)">
-    <rect width="268" height="206" rx="14" fill="#0F172A" fill-opacity="0.82" stroke="#4F6BF6" stroke-opacity="0.45" stroke-width="1.2"/>
-    <rect x="18" y="18" width="48" height="22" rx="6" fill="#4F6BF6" fill-opacity="0.28"/>
-    <text x="42" y="33" text-anchor="middle" fill="#A5B4FC" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">STEP 2</text>
-
-    <!-- Radar / Pulse Icon -->
-    <g transform="translate(216, 16)" stroke="#818CF8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="15" cy="13" r="9"/>
-      <path d="M11 13l2.5 2.5L19 10"/>
-      <path d="M22 20l4 4"/>
-    </g>
-
-    <text x="18" y="72" fill="#FFFFFF" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="19" font-weight="800">8 類狀態並發檢測</text>
-    <text x="18" y="96" fill="#94A3B8" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="12.5">只串流前 50KB · 支援斷點續傳</text>
-
-    <g transform="translate(18, 116)">
-      <rect width="112" height="22" rx="5" fill="#16A34A" fill-opacity="0.18"/>
-      <text x="10" y="15" fill="#86EFAC" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">VALID 200</text>
-      <rect x="120" width="112" height="22" rx="5" fill="#DC2626" fill-opacity="0.18"/>
-      <text x="130" y="15" fill="#FCA5A5" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">404 / DEAD</text>
-
-      <rect y="27" width="112" height="22" rx="5" fill="#7C3AED" fill-opacity="0.22"/>
-      <text x="10" y="42" fill="#DDD6FE" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">PARKED</text>
-      <rect x="120" y="27" width="112" height="22" rx="5" fill="#EA580C" fill-opacity="0.2"/>
-      <text x="130" y="42" fill="#FDBA74" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">CHANGED</text>
-
-      <rect y="54" width="232" height="22" rx="5" fill="#1E293B"/>
-      <text x="10" y="69" fill="#93C5FD" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="11.5">• WAF 背景分頁補抓 + Wayback 快照</text>
-    </g>
-  </g>
-
-  <!-- Connector 2 -> 3 -->
-  <g transform="translate(622, 174)">
-    <line x1="0" y1="6" x2="22" y2="6" stroke="url(#arrowGrad)" stroke-width="2.5" stroke-linecap="round"/>
-    <path d="M17 1l6 5-6 5" fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-
-  <!-- STEP 3: SUMMARIZE & CLASSIFY -->
-  <g transform="translate(652, 78)" filter="url(#shadow)">
-    <rect width="268" height="206" rx="14" fill="#0F172A" fill-opacity="0.82" stroke="#A78BFA" stroke-opacity="0.4" stroke-width="1.2"/>
-    <rect x="18" y="18" width="48" height="22" rx="6" fill="#7C3AED" fill-opacity="0.28"/>
-    <text x="42" y="33" text-anchor="middle" fill="#DDD6FE" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">STEP 3</text>
-
-    <!-- Tag / Spark Icon -->
-    <g transform="translate(216, 16)" stroke="#C084FC" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 12V5a1 1 0 0 1 1-1h7l12 12-7 7L5 12z"/>
-      <circle cx="9.5" cy="9.5" r="1.5" fill="#C084FC"/>
-    </g>
-
-    <text x="18" y="72" fill="#FFFFFF" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="19" font-weight="800">摘要擷取與分類</text>
-    <text x="18" y="96" fill="#94A3B8" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="12.5">去雜訊前 300 字 · 規則＋AI 雙引擎</text>
-
-    <g transform="translate(18, 116)">
-      <rect width="232" height="22" rx="5" fill="#1E293B"/>
-      <text x="10" y="15" fill="#E2E8F0" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="11.5">• Title + Meta + 正文加權 300 字</text>
-      <rect y="27" width="232" height="22" rx="5" fill="#1E293B"/>
-      <text x="10" y="42" fill="#E2E8F0" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="11.5">• 自訂關鍵字規則庫 + 資料夾映射</text>
-      <rect y="54" width="232" height="22" rx="5" fill="#1E293B"/>
-      <text x="10" y="69" fill="#DDD6FE" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="11.5">• 選配 AI：Gemini / OpenAI / Claude</text>
-    </g>
-  </g>
-
-  <!-- Connector 3 -> 4 -->
-  <g transform="translate(926, 174)">
-    <line x1="0" y1="6" x2="22" y2="6" stroke="url(#arrowGrad)" stroke-width="2.5" stroke-linecap="round"/>
-    <path d="M17 1l6 5-6 5" fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-
-  <!-- STEP 4: SYNC & EXPORT -->
-  <g transform="translate(956, 78)" filter="url(#shadow)">
-    <rect width="280" height="206" rx="14" fill="#0F172A" fill-opacity="0.82" stroke="#34D399" stroke-opacity="0.4" stroke-width="1.2"/>
-    <rect x="18" y="18" width="48" height="22" rx="6" fill="#059669" fill-opacity="0.28"/>
-    <text x="42" y="33" text-anchor="middle" fill="#6EE7B7" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">STEP 4</text>
-
-    <!-- Sync / Export Icon -->
-    <g transform="translate(228, 16)" stroke="#34D399" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M5 17v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4"/>
-      <path d="M15 4v12m-4-8 4-4 4 4"/>
-    </g>
-
-    <text x="18" y="72" fill="#FFFFFF" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="19" font-weight="800">資料夾同步與匯出</text>
-    <text x="18" y="96" fill="#94A3B8" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="12.5">一鍵整理瀏覽器書籤與跨機備份</text>
-
-    <g transform="translate(18, 116)">
-      <rect width="244" height="22" rx="5" fill="#1E293B"/>
-      <text x="10" y="15" fill="#E2E8F0" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="11.5">• 即時增刪改移動瀏覽器書籤資料夾</text>
-      <rect y="27" width="244" height="22" rx="5" fill="#1E293B"/>
-      <text x="10" y="42" fill="#E2E8F0" font-family="'Segoe UI', 'Microsoft JhengHei', sans-serif" font-size="11.5">• 失效清理區一鍵同步清除死連結</text>
-      <!-- Export Badges -->
-      <g transform="translate(0, 54)">
-        <rect width="56" height="22" rx="5" fill="#059669" fill-opacity="0.22" stroke="#34D399" stroke-opacity="0.35"/>
-        <text x="28" y="15" text-anchor="middle" fill="#6EE7B7" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">CSV</text>
-
-        <rect x="62" width="58" height="22" rx="5" fill="#2563EB" fill-opacity="0.22" stroke="#60A5FA" stroke-opacity="0.35"/>
-        <text x="91" y="15" text-anchor="middle" fill="#93C5FD" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">JSON</text>
-
-        <rect x="126" width="54" height="22" rx="5" fill="#7C3AED" fill-opacity="0.22" stroke="#C084FC" stroke-opacity="0.35"/>
-        <text x="153" y="15" text-anchor="middle" fill="#DDD6FE" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">MD</text>
-
-        <rect x="186" width="58" height="22" rx="5" fill="#0284C7" fill-opacity="0.22" stroke="#38BDF8" stroke-opacity="0.35"/>
-        <text x="215" y="15" text-anchor="middle" fill="#7DD3FC" font-family="'Segoe UI', monospace" font-size="11" font-weight="700">HTML</text>
+  <rect width="1280" height="300" rx="20" fill="url(#background)"/>
+  <g font-family="system-ui, 'Segoe UI', 'Microsoft JhengHei', sans-serif">
+    <g transform="translate(44 38)">
+      <rect width="384" height="224" rx="16" fill="#111B2E" stroke="#354563"/>
+      <rect x="24" y="22" width="44" height="44" rx="11" fill="#7DD3FC" fill-opacity=".12"/>
+      <g transform="translate(34 32)" fill="none" stroke="#7DD3FC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 7h6l2 2h10v11H3zM12 11v6m-3-3 3 3 3-3"/>
       </g>
+      <text x="24" y="106" fill="#F1F5F9" font-size="25" font-weight="700">匯入書籤</text>
+      <text x="24" y="139" fill="#BBC9DB" font-size="17">
+        <tspan x="24">工具列快速收藏當前網頁</tspan>
+        <tspan x="24" dy="25">從 Chrome／Edge 或 HTML 匯入</tspan>
+        <tspan x="24" dy="25">CSV／JSON 報表可編輯後匯回</tspan>
+      </text>
+    </g>
+    <g transform="translate(448 38)">
+      <rect width="384" height="224" rx="16" fill="#111B2E" stroke="#354563"/>
+      <rect x="24" y="22" width="44" height="44" rx="11" fill="#A5B4FC" fill-opacity=".12"/>
+      <g transform="translate(34 32)" fill="none" stroke="#A5B4FC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.4 15.4 4.6 4.6m-12-9 2 2 3.5-3.5"/>
+      </g>
+      <text x="24" y="106" fill="#F1F5F9" font-size="25" font-weight="700">檢測連結</text>
+      <text x="24" y="139" fill="#BBC9DB" font-size="17">
+        <tspan x="24">批次檢測，區分 8 種連結狀態</tspan>
+        <tspan x="24" dy="25">查看 HTTP 狀態、轉址與摘要</tspan>
+        <tspan x="24" dy="25">檢測可暫停、續跑或重測</tspan>
+      </text>
+    </g>
+    <g transform="translate(852 38)">
+      <rect width="384" height="224" rx="16" fill="#111B2E" stroke="#354563"/>
+      <rect x="24" y="22" width="44" height="44" rx="11" fill="#6EE7B7" fill-opacity=".12"/>
+      <g transform="translate(34 32)" fill="none" stroke="#6EE7B7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 6h7l2 2h9v11H3zM7 13h10m-10 3h6"/>
+      </g>
+      <text x="24" y="106" fill="#F1F5F9" font-size="25" font-weight="700">整理標籤與資料夾</text>
+      <text x="24" y="139" fill="#BBC9DB" font-size="17">
+        <tspan x="24">AI 補標籤、推薦資料夾</tspan>
+        <tspan x="24" dy="25">批次移動先預覽，再確認套用</tspan>
+        <tspan x="24" dy="25">匯出 CSV、JSON、Markdown 或 HTML</tspan>
+      </text>
     </g>
   </g>
 </svg>

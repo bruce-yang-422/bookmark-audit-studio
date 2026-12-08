@@ -12,7 +12,8 @@ if (!executable) throw new Error('Pass the path to Chrome or Edge as the first a
 const profile = await mkdtemp(join(tmpdir(), 'bookmark-audit-ux-'));
 const extension = fileURLToPath(new URL('../dist/', import.meta.url));
 const browser = spawn(executable, [
-  '--headless=new', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0',
+  ...(process.argv.includes('--toolbar') ? ['--window-position=-2000,-2000'] : ['--headless=new']),
+  '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0',
   `--user-data-dir=${profile}`, `--disable-extensions-except=${extension}`,
   `--load-extension=${extension}`, 'about:blank',
 ], { stdio: 'ignore', windowsHide: true });
@@ -71,6 +72,127 @@ try {
     return result.value;
   }
 
+  if (process.argv.includes('--popup')) {
+    const popup = new URL('/popup.html', worker.url);
+    const fixtureUrl = base + '/json/version#github';
+    const suggestedId = await evaluate(`(async () => {
+      const [tree] = await chrome.bookmarks.getTree();
+      const parent = await chrome.bookmarks.create({parentId:tree.children[0].id,title:'A long parent folder for the popup fixture'});
+      return (await chrome.bookmarks.create({parentId:parent.id,title:'開發技術'})).id;
+    })()`);
+    const active = await evaluate(`chrome.tabs.create({url:${JSON.stringify(fixtureUrl)}, active:true}).then(tab => tab.id)`);
+    await until(() => evaluate(`chrome.tabs.get(${active}).then(tab => tab.status === 'complete')`), 'active popup fixture');
+    assert.equal(await evaluate("chrome.action.getPopup({})"), popup.href);
+    if (process.argv.includes('--toolbar')) {
+      await evaluate("void chrome.action.openPopup().catch(error => { globalThis.toolbarPopupError = error.message; })");
+      await until(() => evaluate(`chrome.runtime.getContexts({contextTypes:['POPUP']}).then(
+        contexts => contexts.some(({documentUrl}) => documentUrl === ${JSON.stringify(popup.href)}))`), 'toolbar popup context')
+        .catch(async (failure) => { throw new Error(await evaluate('globalThis.toolbarPopupError') || failure.message); });
+      await until(() => evaluate("chrome.extension.getViews({type:'popup'}).some(view => view.document.querySelector('.popup-save'))"), 'rendered toolbar popup');
+      console.log('Toolbar action opened the actual extension popup and rendered the quick-save form');
+    }
+    await command('Page.navigate', { url: popup.href });
+    await until(() => evaluate("!!document.querySelector('.popup-save')"), 'popup form')
+      .catch(async (failure) => { throw new Error(`${failure.message}: ${await evaluate('document.body.innerText')}`); });
+    assert.ok(await evaluate("document.querySelector('.popup-field input').value"));
+    assert.equal(await evaluate(`(() => {
+      const size = document.querySelector('.popup-shell').getBoundingClientRect();
+      return size.width === 380 && size.height === 600;
+    })()`), true);
+    assert.match(await evaluate("document.querySelector('.popup-folder-suggestion').textContent"), /開發技術/);
+    await evaluate("document.querySelector('#popupFolder').click()");
+    await until(() => evaluate("Array.from(document.querySelectorAll('.popup-folder-option')).some(item => item.querySelector('.popup-folder-name').textContent === '開發技術' && item.querySelector('.popup-folder-path').textContent.includes('long parent'))"), 'two-line nested folder option');
+    await evaluate("document.querySelector('.popup-folder-suggestion').click()");
+    assert.match(await evaluate("document.querySelector('.popup-current-path').textContent"), /long parent/);
+    await evaluate("document.querySelector('.popup-save').click()");
+    await until(() => evaluate("document.querySelector('.popup-badges .saved')?.textContent"), 'popup bookmark creation');
+    const result = await evaluate(`(async () => {
+      const url = ${JSON.stringify(fixtureUrl)};
+      const send = (type, payload) => chrome.runtime.sendMessage({ type, payload });
+      const initial = (await send('GET_POPUP_CONTEXT', { url })).data;
+      const bookmark = initial.chromeBookmarks[0];
+      if (bookmark.parentId !== ${JSON.stringify(suggestedId)}) throw new Error('Suggested folder was not selected');
+      const destination = initial.folders.find((folder) => folder.id !== bookmark.parentId);
+      const update = await send('SAVE_POPUP_BOOKMARK', {
+        url, chromeBookmarkId: bookmark.id, title: 'Edited from popup', targetFolderId: destination.id,
+        category: 'Workspace category', tags: [' one, two ', 'one'], notes: 'Popup note', runCheckAfterSave: true,
+      });
+      const moved = (await chrome.bookmarks.get(bookmark.id))[0];
+      const duplicate = new URL(url);
+      duplicate.searchParams.set('utm_source', 'test');
+      await chrome.bookmarks.create({ parentId: bookmark.parentId, title: 'Other copy', url: duplicate.href });
+      const duplicates = (await send('GET_POPUP_CONTEXT', { url })).data.chromeBookmarks.length;
+      return {
+        uid: update.data.record.record_uid, category: update.data.record.category, tags: update.data.record.tags,
+        stableUid: update.data.record.record_uid === initial.workspaceRecord.record_uid, bookmarkId: bookmark.id,
+        moved: moved.parentId === destination.id, duplicates, checking: update.data.checking,
+      };
+    })()`);
+    assert.deepEqual({ ...result, uid: Boolean(result.uid), bookmarkId: Boolean(result.bookmarkId) }, {
+      uid: true, category: 'Workspace category', tags: ['one', 'two'], stableUid: true, bookmarkId: true, moved: true, duplicates: 2, checking: true,
+    });
+    await until(() => evaluate(`chrome.runtime.sendMessage({type:'GET_POPUP_CONTEXT',
+      payload:{url:${JSON.stringify(fixtureUrl)},chromeBookmarkId:${JSON.stringify(result.bookmarkId)}}})
+      .then(reply => reply.data.workspaceRecord.checked_at)`), 'popup recheck result');
+    const focusUrl = dashboard.href + '?focus=' + encodeURIComponent(result.uid);
+    assert.equal(await evaluate(`chrome.runtime.sendMessage({type:'OPEN_DASHBOARD',payload:{focusRecordUid:${JSON.stringify(result.uid)}}}).then(reply => reply.ok)`), true);
+    await until(() => evaluate(`chrome.tabs.query({}).then(tabs => tabs.some(tab => (tab.pendingUrl || tab.url) === ${JSON.stringify(focusUrl)}))`), 'workspace tab opened by popup');
+    await command('Page.navigate', { url: focusUrl });
+    await until(() => evaluate("!document.querySelector('#recordDrawer').classList.contains('hidden')"), 'focused drawer');
+    assert.equal(await evaluate("document.querySelector('#edTitle').value"), 'Edited from popup');
+    const deletion = await evaluate(`(async () => {
+      const url = ${JSON.stringify(fixtureUrl)};
+      const chromeBookmarkId = ${JSON.stringify(result.bookmarkId)};
+      const remove = (removeBrowser) => chrome.runtime.sendMessage({type:'REMOVE_POPUP_BOOKMARK', payload:{url, chromeBookmarkId, removeBrowser}});
+      const workspace = await remove(false);
+      const remaining = await chrome.bookmarks.get(chromeBookmarkId);
+      const browser = await remove(true);
+      const context = await chrome.runtime.sendMessage({type:'GET_POPUP_CONTEXT',payload:{url}});
+      return { workspace: workspace.ok, browser: browser.ok, kept: remaining.length, copies: context.data.chromeBookmarks.length };
+    })()`);
+    assert.deepEqual(deletion, { workspace: true, browser: true, kept: 1, copies: 1 });
+    await evaluate("localStorage.setItem('interfaceTheme', 'dark'); chrome.tabs.create({url:'about:blank', active:true})");
+    await command('Page.navigate', { url: popup.href });
+    await until(() => evaluate("document.querySelector('.popup-empty')?.textContent.includes('系統頁面')"), 'restricted popup');
+    assert.equal(await evaluate("document.documentElement.dataset.theme"), 'dark');
+    await evaluate(`{ const language = document.querySelector('#popupLanguage'); language.value = 'ko'; language.dispatchEvent(new Event('change')); }`);
+    await until(() => evaluate("document.documentElement.lang === 'ko' && document.querySelector('.popup-empty').textContent.includes('시스템')"), 'popup Korean');
+    assert.equal(await evaluate("document.querySelector('#popupLanguage').options.length"), 13);
+    assert.equal(await evaluate("localStorage.getItem('interfaceLocale')"), 'ko');
+    const popupLanguages = await evaluate(`(async () => {
+      const select = document.querySelector('#popupLanguage');
+      const rendered = [];
+      for (const { value } of select.options) {
+        select.value = value;
+        select.dispatchEvent(new Event('change'));
+        await Promise.resolve();
+        await Promise.resolve();
+        rendered.push([value, document.documentElement.lang, document.querySelector('.popup-empty p').textContent]);
+      }
+      return rendered;
+    })()`);
+    for (const [value, lang, message] of popupLanguages) {
+      assert.equal(lang, value);
+      if (value !== 'zh-TW') assert.notEqual(message, popupLanguages[0][2]);
+    }
+    const themeTrigger = await evaluate(`(() => {
+      const bounds = document.querySelector('#popupTheme').getBoundingClientRect();
+      return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+    })()`);
+    await command('Input.dispatchMouseEvent', { type: 'mousePressed', ...themeTrigger, button: 'left', clickCount: 1 });
+    await command('Input.dispatchMouseEvent', { type: 'mouseReleased', ...themeTrigger, button: 'left', clickCount: 1 });
+    assert.equal(await evaluate("document.querySelector('.popup-theme-control').open"), true);
+    const light = await evaluate(`(() => {
+      const bounds = document.querySelector('[data-theme-option=light]').getBoundingClientRect();
+      return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+    })()`);
+    await command('Input.dispatchMouseEvent', { type: 'mousePressed', ...light, button: 'left', clickCount: 1 });
+    await command('Input.dispatchMouseEvent', { type: 'mouseReleased', ...light, button: 'left', clickCount: 1 });
+    assert.equal(await evaluate("document.documentElement.dataset.theme"), 'light');
+    assert.equal(await evaluate("document.querySelector('.popup-theme-control use').getAttribute('href')"), 'icons/interface.svg#sun');
+    assert.equal(await evaluate("localStorage.getItem('interfaceTheme')"), 'light');
+    console.log('Popup: quick save, editing, browser move, duplicate matching, scan queue, drawer focus, and restricted dark view');
+  } else {
   await until(() => evaluate(`!document.querySelector('#workspaceImportActions').classList.contains('hidden')`), 'empty workspace');
   assert.deepEqual(await evaluate(`({
     home: document.querySelector('#view-home').classList.contains('active'),
@@ -404,7 +526,15 @@ try {
 
   const deletion = await evaluate(`(async () => {
     const state = await chrome.runtime.sendMessage({type:'GET_DASHBOARD_STATE'});
-    const linked = state.data.records.find((item) => item.chrome_bookmark_id);
+    const browserIds = new Set();
+    function visit(nodes) {
+      for (const node of nodes) {
+        if (node.url && !node.unmodifiable) browserIds.add(node.id);
+        if (node.children) visit(node.children);
+      }
+    }
+    visit(await chrome.bookmarks.getTree());
+    const linked = state.data.records.find((item) => browserIds.has(item.chrome_bookmark_id));
     const unlinked = state.data.records.find((item) => !item.chrome_bookmark_id);
     const del = await chrome.runtime.sendMessage({type:'DELETE_FROM_CHROME_BOOKMARKS', payload:{ids:[linked.id, unlinked.id]}});
     return { removed: del.data.removedFromChrome, failed: del.data.failures.length, retained: del.data.records.some((item) => item.id === unlinked.id) };
@@ -528,6 +658,22 @@ try {
   })()`);
   assert.deepEqual(importIdentity, { csvHasUid:true, blockedMissingUid:true, updated:1, conflict:1, note:'Round-trip edit' });
   console.log('CSV/JSON identity: missing UID is rejected, persistent UID round trip updates, changed URL conflicts');
+  const newFolderMove = await evaluate(`(async () => {
+    const send = (type, payload) => chrome.runtime.sendMessage({type,payload});
+    const [tree] = await chrome.bookmarks.getTree();
+    const targetFolderId = tree.children[0].id;
+    const snapshot = await send('GET_DASHBOARD_STATE');
+    const id = snapshot.data.records[0].id;
+    const newFolderTitle = 'AI folder proposal fixture';
+    const payload = { ids: [id], targetFolderId, newFolderTitle };
+    const first = await send('MOVE_RECORDS_TO_FOLDER', payload);
+    const second = await send('MOVE_RECORDS_TO_FOLDER', payload);
+    const children = await chrome.bookmarks.getChildren(targetFolderId);
+    return { first: first.ok, second: second.ok, count: children.filter(node => !node.url && node.title === newFolderTitle).length };
+  })()`);
+  assert.deepEqual(newFolderMove, { first: true, second: true, count: 1 });
+  console.log('AI destination apply: creates a suggested folder once and reuses it');
+  }
   }
 } finally {
   socket?.close();

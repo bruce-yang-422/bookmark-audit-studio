@@ -9,7 +9,6 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.0-4F6BF6?style=flat-square" alt="Version 1.0.0" />
   <img src="https://img.shields.io/badge/Manifest-V3-2563EB?style=flat-square" alt="Manifest V3" />
   <img src="https://img.shields.io/badge/Browser-Chrome%20%7C%20Edge-0EA5E9?style=flat-square" alt="Chrome | Edge" />
   <img src="https://img.shields.io/badge/Storage-IndexedDB%20%7C%20100%25%20Local-10B981?style=flat-square" alt="IndexedDB 100% Local" />
@@ -17,7 +16,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-16A34A?style=flat-square" alt="MIT License" /></a>
 </p>
 
-**Bookmark Audit Studio**（書籤檢測分類工作室）is a **standalone Chrome / Edge Manifest V3** browser extension combining a **Full-Screen Workspace (Dashboard)**, **URL Health Audit**, and **Content Summarization & Knowledge Catalog Organizer**. Instead of a cramped popup window, clicking the toolbar icon opens a dedicated full-screen workspace (`dashboard.html`) backed by local **IndexedDB**—requiring zero external servers—with batch link health checks, weighted 300-character summaries, rule/AI classification, live browser folder management, and CSV / JSON / Markdown / HTML exports and round-trip imports.
+**Bookmark Audit Studio** is a Chrome and Edge Manifest V3 extension for checking bookmark links, extracting summaries, and organizing tags and browser folders. The workspace stores bookmark data locally in IndexedDB and exports CSV, JSON, Markdown, and browser bookmark HTML. Optional AI actions use the provider you configure to analyze selected bookmarks.
 
 ---
 
@@ -26,14 +25,14 @@
 Built around a **Full-Screen Dashboard (`dashboard.html`) + Local IndexedDB + Background Service Worker** architecture:
 
 - **Popup-Free Full-Screen Workspace (Dashboard)**:
-  - Clicking the toolbar icon (`chrome.action.onClicked`) or opening Extension Options launches or focuses the dedicated `dashboard.html` workspace tab.
+  - Use **Open workspace** in the quick bookmark popup, or open Extension Options to reach the full workspace.
   - **Top KPI Cards**: Real-time totals for bookmarks, valid URLs & survival rate, dead/anomalous links, and classified vs. unclassified ratio.
   - **Sidebar navigation and folder shortcuts**: Home, All bookmarks, Link checks, Tags, Folders and sync, Needs attention, To organize, and Settings.
   - **Data Grid**: Multi-column sorting, instant keyword search, status/category/folder filters, slide-over record detail editor (with live Chrome bookmark title/URL sync and folder move), and bulk actions (recheck, re-categorize, move to browser folder, export, delete).
 - **Multi-Source Import, Live Folder Control & Cross-Machine Workflow**:
   - **Live Chrome/Edge Bookmarks & Folder Control**: Read via `chrome.bookmarks.getTree()`, create/rename/move/delete real browser folders and bookmarks directly from the dashboard, and one-click write back or reorganize categorized bookmarks into Chrome/Edge.
   - **External HTML Import**: Drag and drop `bookmarks*.html` exports (replace or append mode), preserving nested `<DL>` / `<H3>` folder paths.
-  - **CSV / JSON Round-Trip & External Editing**: Export **CSV (`.csv`, UTF-8 BOM)** or **JSON (`.json`)**, bulk-edit categories, site titles, folders, tags, and notes in Excel, Google Sheets, or VS Code, then import back in *Merge/Update Existing*, *Replace*, or *Append* mode—and write directly into Chrome/Edge bookmarks.
+  - **CSV and JSON round trips** support merging, appending, or replacing workspace data. Keep each row's `record_uid` and original URL when importing edits in merge mode so the workspace can match the right bookmark.
 - **Granular 8-State Link Classification**:
 
 | Status (`check_result`) | Technical Criteria | Validity (`is_valid`) | Management Action |
@@ -48,7 +47,7 @@ Built around a **Full-Screen Dashboard (`dashboard.html`) + Local IndexedDB + Ba
 | `BLOCKED_WAF` | HTTP `403` / `429` / `503` or Cloudflare challenge | `unknown` | Routed to hidden background tab render fallback |
 
 - **Weighted 300-Character Essence Summary**: Strips `<script>`, `<style>`, `<nav>`, `<footer>`, and `<aside>` noise, then combines `<title>`, `<meta name="description">` / `og:description`, and `<main>` / `<article>` / `<h1>`–`<h3>` / `<p>` text with automatic UTF-8 / Big5 / GBK charset detection.
-- **Built-in Rule Engine + Optional AI Classification**: Includes customizable keyword scoring rules and original folder-to-category mapping. Users can optionally configure their own **Gemini, OpenAI, or Claude API Key** (stored locally in `chrome.storage.local`) to batch-classify valid unclassified bookmarks.
+- **Local rules and optional AI organization** support custom category rules and tags based on site content. Configure Gemini, OpenAI, or Claude to preview tag and folder suggestions for selected bookmarks.
 - **Settings & Rules JSON Backup / Restore**: Export and import all scanner parameters, personalized UI preferences (sorting, pagination, export grouping), and custom classification rules as JSON (API keys are excluded by default for safety, with opt-in export support).
 - **Flexible Report Exports**: Export all, valid-only, invalid-only, or single-category slices as **Markdown (`.md`)** (grouped by category or original folder), **JSON (`.json`)**, **CSV (`.csv`)**, or cleaned **Netscape Bookmarks (`.html`)** ready to re-import into Chrome/Edge.
 
@@ -69,12 +68,18 @@ Built around a **Full-Screen Dashboard (`dashboard.html`) + Local IndexedDB + Ba
 1. Open `chrome://extensions/` in Chrome (or `edge://extensions/` in Edge).
 2. Turn on **Developer mode** in the top-right corner.
 3. Click **Load unpacked** and select the `browser-extension/dist` directory.
-4. Click the extension icon to open the home page. Alongside workspace statistics, it provides an AI organization workflow. Download the browser-native HTML file, such as `bookmarks_2026_12_8.html`, and copy the prompt for your AI tool. Review the result and keep the original backup. In your browser's bookmark manager, manually remove the bookmarks you want to replace and import the organized HTML.
+4. Click the extension icon to open the quick bookmark popup for the active tab. Choose a browser folder, edit tags and notes, or recheck a saved link. Select **Open workspace** to continue in the full workspace, with details opened when a matching record exists.
 5. To search or check bookmarks in the workspace, use **Read browser bookmarks** or **Import HTML**. Open **Details** on a bookmark to see its HTTP status, redirects, and summary. The folder page displays the browser hierarchy as nested cards and lets you stage several moves before saving. The Tags page can fill in tags using site content.
 
-See the [feature list](browser-extension/功能清單.md), [user guide](browser-extension/操作說明書.md), and [developer guide](browser-extension/開發技術說明.md).
+The workspace home also provides statistics and an HTML organization workflow. Download browser-native HTML, copy the AI prompt, and import the organized file through your browser's bookmark manager. See the [feature list](docs/功能清單.md), [user guide](docs/操作說明書.md), and [developer guide](docs/開發技術說明.md).
 
-### 2. Develop, Build, and Test
+### 2. Organize selected bookmarks with AI
+
+1. Open **Settings**, choose an AI provider and model, and save your API key.
+2. In **All bookmarks**, select bookmarks and choose **Suggest tags with AI** or **Suggest folders with AI**. The workspace lists the data it will send to the provider before you confirm.
+3. Review and select the suggestions to apply. Tag suggestions preserve existing tags. Folder suggestions show the current location and reason, and can recommend keeping the bookmark in place, moving it to an existing folder, or creating a subfolder and moving it there.
+
+### 3. Develop, Build, and Test
 
 Use Node.js 22.12 or a later compatible version. Run these commands in `browser-extension/`.
 
@@ -100,9 +105,9 @@ node browser-extension/tests/run-bookmark-test.mjs --live --limit 10
 ## Getting Help
 
 - **Troubleshooting**:
-  - **No popup appears when clicking the icon**: By design, clicking the toolbar icon opens or focuses the full-screen `dashboard.html` tab.
+  - **Can't save a browser settings page**: The popup shows an explanation and still offers access to the workspace.
   - **Load unpacked error**: Ensure you select `browser-extension/dist` (which contains `manifest.json` and `dashboard.html`).
-  - **AI classification prompts for API key**: AI classification is optional—open **Settings** in the sidebar to configure your own Gemini (`gemini-3.5-flash-lite`), OpenAI (`gpt-6-luna`), or Claude (`claude-haiku-5-5`) API key.
+  - **AI organization fails**: Check the provider error shown in the workspace, then review your model, API key, or account status.
 - **Reporting Issues**: When filing a bug report or new soft-404 pattern, please include sample HTML or reproduction steps in an issue.
 
 ## Maintainers and Contributing

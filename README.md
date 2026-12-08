@@ -9,7 +9,6 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.0-4F6BF6?style=flat-square" alt="Version 1.0.0" />
   <img src="https://img.shields.io/badge/Manifest-V3-2563EB?style=flat-square" alt="Manifest V3" />
   <img src="https://img.shields.io/badge/Browser-Chrome%20%7C%20Edge-0EA5E9?style=flat-square" alt="Chrome | Edge" />
   <img src="https://img.shields.io/badge/Storage-IndexedDB%20%7C%20100%25%20Local-10B981?style=flat-square" alt="IndexedDB 100% Local" />
@@ -17,7 +16,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-16A34A?style=flat-square" alt="MIT License" /></a>
 </p>
 
-**書籤檢測分類工作室（Bookmark Audit Studio）**是一款基於 **Chrome / Edge Manifest V3** 的**全獨立本地運行（Standalone）**瀏覽器擴充套件，整合 **全螢幕獨立後台（Dashboard / Workspace）＋ 網址存活稽核（Audit / Health Check）＋ 內容摘要與知識庫分類（Catalog / Organizer）** 三大核心能力。取消傳統狹小的 Popup 彈窗，點擊工具列圖示即可開啟全螢幕工作台（`dashboard.html`），無需外部伺服器，即可完成批次存活稽核、前 300 字摘要擷取、知識庫標籤分類、瀏覽器資料夾雙向同步與 CSV／JSON／Markdown／HTML 報表匯出及匯回編輯。
+**書籤檢測分類工作室（Bookmark Audit Studio）** 是 Chrome／Edge 的 Manifest V3 擴充功能。工作台可批次檢測連結、擷取摘要、整理標籤與瀏覽器資料夾，並匯出 CSV、JSON、Markdown 或瀏覽器書籤 HTML。工作台資料儲存在本機 IndexedDB。選用 AI 整理時，由你設定的供應商分析選取的書籤資料。
 
 ---
 
@@ -26,14 +25,14 @@
 本擴充套件以 **全螢幕管理後台（`dashboard.html`）＋ 本地 IndexedDB 資料庫 ＋ Background Service Worker** 三層架構運作：
 
 - **全螢幕獨立後台（Dashboard / Workspace）**：
-  - 點擊瀏覽器工具列圖示（`chrome.action.onClicked`）或擴充套件選項頁，直接開啟或聚焦專屬全螢幕管理後台，並針對 `1920×1080`、`1920×1200`、`2560×1664`、2K 與 4K 螢幕優化最大寬度置中排版。
+  - 從工具列的快速收藏視窗選「開啟工作台」，或從擴充功能選項頁進入全螢幕工作台。
   - **頂部 KPI 儀表板與全域進度橫幅**：即時呈現總書籤數、有效網址數與存活率、失效／異常數、已分類／未分類比例，以及即時批次／重測進度條。
   - **側欄導覽與快速分類樹**：提供首頁、全部書籤、檢測任務中心、標籤管理、分類資料夾、待檢查、待整理和系統設定。
   - **主資料表格（Data Grid）**：支援多欄位排序、即時關鍵字搜尋、依狀態／分類／資料夾篩選、側滑詳細編輯抽屜（可同步更新瀏覽器書籤標題與網址），以及批次重新檢測、批次修改分類、批次移至瀏覽器資料夾、批次匯出與批次刪除。
 - **三軌書籤來源、資料夾雙向控制與跨電腦編輯**：
   - **一鍵讀取與即時控制瀏覽器書籤**：透過 `chrome.bookmarks` API 讀取書籤樹，支援直接在後台新增／改名／移動／刪除瀏覽器資料夾、新增書籤，以及一鍵依分類或原路徑寫回／重組瀏覽器書籤。
   - **外部 HTML 匯入**：支援拖曳或上傳 `bookmarks*.html`（支援覆蓋或附加模式），完整保留巢狀 `<DL>`／`<H3>` 資料夾路徑。
-  - **CSV / JSON 報表雙向編輯與跨電腦還原**：支援匯出 UTF-8 BOM **CSV (`.csv`)** 與 **JSON (`.json`)**，可直接在 Excel、Google Sheets 或 VS Code 批次修改分類、網站名稱、資料夾、標籤與備註，再透過「合併更新現有欄位」、「覆蓋資料庫」或「附加資料」模式匯回套用。
+  - **CSV／JSON 報表匯回**可合併、附加或取代工作台資料。以合併模式匯回時，請保留 `record_uid` 和原始網址，讓工作台核對正確的書籤。
 - **細粒度 8 類狀態分流**：
 
 | 狀態中文名詞 | 狀態代碼 (`check_result`) | 判定特徵 | 有效性 (`is_valid`) | 後台處理方式 |
@@ -48,7 +47,7 @@
 | **防護阻擋（待確認）** | `BLOCKED_WAF` | HTTP `403` / `429` / `499` / `503` 或中英文 Cloudflare 驗證頁 | `unknown` | 轉入背景分頁補抓模式（Tab Render）讀取真實畫面 |
 
 - **前 300 字加權精華摘要**：解析前自動剝離 `<script>`、`<style>` 與行內事件屬性（完全符合 MV3 CSP），依權重結合 `<title>`、`<meta description>`／`og:description` 與正文，並自動處理 UTF-8／Big5／GBK 編碼。
-- **內建分類引擎與選配 AI 輔助**：支援自訂關鍵字規則庫與原始資料夾映射；於系統設定頁預留選填的 **Gemini (`gemini-3.5-flash-lite`)**、**OpenAI (`gpt-6-luna`)**、**Claude (`claude-haiku-5-5`)** API Key（僅存於本機），可一鍵批次對「有效且未分類」書籤進行 AI 分類與標籤標註。
+- **本機規則與選用 AI 整理**支援自訂分類規則，也可依網站內容補標籤。設定 Gemini、OpenAI 或 Claude 後，可對選取的書籤預覽 AI 標籤與資料夾建議。
 - **個人化設定與規則 JSON 備份／還原**：一鍵匯出與還原所有檢測參數、介面偏好（排序、分頁、匯出分層）與分類規則庫（預設不匯出 API Key 以策安全，亦可手動勾選包含）。
 
 ## 為什麼這個專案有用
@@ -68,12 +67,18 @@
 1. 開啟瀏覽器前往 `chrome://extensions/`（Edge 為 `edge://extensions/`）。
 2. 開啟右上角 **「開發人員模式」**。
 3. 點擊 **「載入未封裝項目」**，選擇 `browser-extension/dist` 資料夾。
-4. 點擊擴充功能圖示開啟首頁。首頁保留統計卡片，並提供 AI 整理流程。下載瀏覽器原生書籤 HTML，例如 `bookmarks_2026_12_8.html`，複製提示詞交給 AI 整理，確認結果與原始備份後，在瀏覽器書籤管理員手動刪除要替換的項目，再匯入整理好的 HTML。
+4. 點擊擴充功能圖示，開啟當前分頁的快速收藏視窗。可選擇瀏覽器資料夾、編輯標籤與備註，或重測已收藏的連結。點「開啟工作台」可進入完整介面，若已有對應記錄會開啟詳情。
 5. 要在工作台搜尋或檢測，點「讀取瀏覽器書籤」或「匯入 HTML」。到「全部書籤」點「詳細資料」可查看 HTTP 狀態、轉址與摘要。「分類資料夾」以卡片樹呈現實際資料夾層級，移動可以累積後一次儲存。標籤可手動編輯，或在「標籤管理」依網站內容補上。
 
-詳見 [功能清單](browser-extension/功能清單.md)、[操作說明書](browser-extension/操作說明書.md)和[開發技術說明](browser-extension/開發技術說明.md)。
+首頁保留統計及 HTML 整理流程，可下載原生書籤 HTML，複製提示詞並在瀏覽器書籤管理員匯入整理結果。詳見 [功能清單](docs/功能清單.md)、[操作說明書](docs/操作說明書.md)和[開發技術說明](docs/開發技術說明.md)。
 
-### 2. 開發、建置與測試
+### 2. 在工作台用 AI 整理選取的書籤
+
+1. 到「系統設定」選擇 AI 供應商與模型，填入 API Key 並儲存。
+2. 在「全部書籤」勾選要整理的書籤，點 **AI 補標籤** 或 **AI 推薦資料夾**。送出前會列出要提供給供應商的資料。
+3. 在預覽中勾選要套用的建議。補標籤會保留現有標籤。資料夾建議會顯示目前位置與理由，並提出保留原位、移到現有資料夾，或建立子資料夾後移入。
+
+### 3. 開發、建置與測試
 
 請使用 Node.js 22.12 或更新的相容版本，在 `browser-extension/` 目錄安裝依賴並執行指令。
 
@@ -92,9 +97,9 @@ npm test
 ## 取得協助
 
 - **常見問題排查**：
-  - **點擊圖示沒看到彈窗**：本工具採用全螢幕工作室設計，點擊圖示會直接開啟或切換至 `dashboard.html` 分頁。
+  - **系統頁面無法收藏**時，仍可從快速收藏視窗開啟完整工作台。
   - **載入未封裝項目失敗**：請確認選擇的是 `browser-extension/dist` 目錄（內含 `manifest.json` 與 `dashboard.html`）。
-  - **AI 輔助分類提示未設定金鑰**：此為選配功能，請至左側 **「⚙️ 系統設定」** 選擇 Gemini、OpenAI 或 Claude 並填入您自己的 API Key。
+  - **AI 整理失敗**時，請依畫面上的供應商錯誤訊息檢查系統設定中的模型、API Key 或帳戶狀態。
 - **問題回報**：如遇到新的網域停泊樣式、書籤匯入解析異常或瀏覽器相容性問題，請附上最小可重現範例建立 Issue。
 
 ## 維護與貢獻

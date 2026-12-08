@@ -75,6 +75,11 @@ html { scrollbar-gutter: stable both-edges; }
 .sidebar { --focus: #a9c9ff; }
 ::placeholder { color: var(--muted); opacity: 1; }
 dialog { background: var(--surface); color: var(--text); border: 1px solid var(--control-border); }
+#aiOrganizationReview { width: min(620px, 90vw); padding: 20px; border-radius: 14px; }
+#aiOrganizationTitle { margin: 0; font-size: 1.1rem; }
+#aiOrganizationSuggestions { max-height: 48vh; overflow: auto; margin-block-end: 12px; }
+.ai-suggestion { display: flex; align-items: start; gap: 10px; padding: 8px 0; border-block-end: 1px solid var(--border); }
+.ai-suggestion > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 #folderPicker { width: min(520px, 90vw); border-radius: 14px; padding: 20px; }
 #folderPickerTitle { margin: 0 0 14px; font-size: 1.1rem; overflow-wrap: anywhere; }
 #folderPickerSearch { width: 100%; }

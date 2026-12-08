@@ -35,7 +35,7 @@ export default defineConfig({
   ],
   build: {
     rollupOptions: {
-      input: resolve(root, 'dashboard.html'),
+      input: { dashboard: resolve(root, 'dashboard.html'), popup: resolve(root, 'popup.html') },
     },
   },
 });

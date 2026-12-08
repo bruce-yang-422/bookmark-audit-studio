@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>書籤檢測分類工作室｜Bookmark Audit Studio — Chrome / Edge 本機書籤整理工具</title>
+  <meta name="description" content="不用外接伺服器，一鍵讀取或匯入瀏覽器書籤，自動檢查 8 種網頁狀態、抓出前 300 字重點摘要，並用本機規則或自己的 AI 金鑰安全整理資料夾與匯出報表。" />
+  <meta name="keywords" content="書籤管理工具,書籤整理擴充套件,死鏈檢測工具,失效書籤清理,網頁書籤分類,AI 自動分類書籤,書籤匯出 Markdown,本機離線書籤管理,bookmark manager,broken link checker,dead bookmark cleaner,local-first bookmark manager,soft 404 detector,wayback machine bookmark recovery,byok ai bookmarks,manifest v3 extension" />
+  <meta property="og:title" content="書籤檢測分類工作室｜Bookmark Audit Studio" />
+  <meta property="og:description" content="先確認網站還活著、抓好重點摘要，再安全分類的 100% 本機 Chrome / Edge 書籤整理工具。" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="./browser-extension/icons/logo.svg" />
+  <link rel="alternate icon" type="image/png" href="./browser-extension/icons/icon128.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./site/styles.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <img src="./browser-extension/icons/logo.svg" alt="Bookmark Audit Studio Logo" width="34" height="34" />
+        <span class="brand-title-text" data-i18n="brandName">書籤檢測分類工作室</span>
+        <span class="brand-ver">v2.0</span>
+      </a>
+
+      <nav class="nav-links" id="navLinks" aria-label="Primary Navigation">
+        <a href="#features" data-i18n="navFeatures">主要功能</a>
+        <a href="#pain-points" data-i18n="navPain">為什麼需要</a>
+        <a href="#states" data-i18n="navStates">8 種狀態檢查</a>
+        <a href="#audiences" data-i18n="navAudience">適合誰用</a>
+        <a href="#install" data-i18n="navInstall">快速安裝</a>
+        <a href="#faq" data-i18n="navFaq">常見問題</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-menu" id="langMenu">
+          <button type="button" class="icon-btn lang-trigger" id="langToggle" aria-haspopup="menu" aria-expanded="false" aria-controls="langDropdown" aria-label="選擇介面語言">
+            <span class="lang-trigger-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3.5 3.2 14.5 0 18-3.2-3.5-3.2-14.5 0-18Z"/>
+              </svg>
+              <span id="langLabel">繁體中文</span>
+            </span>
+            <svg class="lang-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
+          <div class="lang-dropdown" id="langDropdown" role="menu" aria-label="Language options"></div>
+        </div>
+
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="切換淺色或深色主題">
+          <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/>
+          </svg>
+        </button>
+
+        <a class="icon-btn" href="https://github.com/bruce-yang-422/bookmark-audit-studio" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-1.04-.01-1.88-2.78.62-3.37-1.21-3.37-1.21-.45-1.19-1.11-1.51-1.11-1.51-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.35 1.12 2.92.86.09-.66.35-1.12.63-1.38-2.22-.26-4.55-1.14-4.55-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.31.1-2.73 0 0 .84-.28 2.75 1.05a9.35 9.35 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/>
+          </svg>
+          <span class="github-label">GitHub</span>
+        </a>
+
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero hero-backdrop">
+      <div class="container">
+        <div class="hero-top">
+          <div class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span data-i18n="heroEyebrow">Chrome / Edge 擴充功能 · 100% 儲存在本機 · 免月費免註冊</span>
+          </div>
+
+          <h1 data-i18n-html="heroTitle">先確認網站還活著、抓好重點摘要，<br />再幫你<span class="accent">安全整理成個人知識庫</span></h1>
+
+          <p class="hero-lead" data-i18n="heroLead">別再讓 AI 對著已經關站的舊書籤亂分類。書籤檢測分類工作室結合「隨手收藏小視窗」與「全螢幕整理工作台」，所有資料留在自己電腦裡，幫你揪出失效或過期網站、自動整理前 300 字重點摘要、安心預覽資料夾搬移，還可搭配本機規則或自己的 Gemini、OpenAI、Claude 金鑰輔助分類。</p>
+
+          <div class="hero-cta">
+            <a href="#install" class="btn btn-primary" data-i18n="ctaInstall">立即安裝使用</a>
+            <a href="#demo-workspace" class="btn btn-secondary" data-i18n="ctaDemo">體驗工作台與小視窗</a>
+            <a href="https://github.com/bruce-yang-422/bookmark-audit-studio" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" data-i18n="ctaGithub">查看開源程式碼</a>
+          </div>
+
+          <div class="trust-strip" role="list">
+            <span class="trust-item" role="listitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg>
+              <span data-i18n="trust1">資料 100% 留在本機，不上傳雲端</span>
+            </span>
+            <span class="trust-item" role="listitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg>
+              <span data-i18n="trust2">先檢查網站是否有效，再抓 300 字摘要</span>
+            </span>
+            <span class="trust-item" role="listitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg>
+              <span data-i18n="trust3">移動資料夾可先預覽，還能一鍵復原</span>
+            </span>
+            <span class="trust-item" role="listitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg>
+              <span data-i18n="trust4">MIT 免費開源 · 自帶 AI 金鑰零月費</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Interactive Dashboard & Quick Popup Mockup -->
+        <div class="mockup-shell" id="demo-workspace" aria-label="Workspace Preview">
+          <div class="browser-chrome">
+            <div class="window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="chrome-url">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              <span id="chromeUrlText">chrome-extension://bookmark-audit-studio/dashboard.html</span>
+            </div>
+            <div class="chrome-mode-switch" role="tablist" aria-label="Preview view mode">
+              <button type="button" class="chrome-mode-btn active" role="tab" aria-selected="true" data-preview-mode="dashboard" data-i18n="modeDashboard">全螢幕工作台</button>
+              <button type="button" class="chrome-mode-btn" role="tab" aria-selected="false" data-preview-mode="popup" data-i18n="modePopup">隨手收藏小視窗</button>
+            </div>
+          </div>
+
+          <!-- Mode 1: Full-Screen Dashboard -->
+          <div class="app-frame" id="previewDashboard">
+            <aside class="app-sidebar" aria-label="Workspace Sidebar">
+              <div class="app-sidebar-brand">
+                <img src="./browser-extension/icons/logo.svg" alt="" width="24" height="24" />
+                <span data-i18n="mockSidebarTitle">書籤檢測工作室</span>
+              </div>
+              <div class="side-nav">
+                <button type="button" class="side-item active" data-mock-filter="ALL">
+                  <span data-i18n="mockNavAll">全部書籤</span>
+                  <span class="side-count" id="sideCountAll">6</span>
+                </button>
+                <button type="button" class="side-item" data-mock-filter="VALID">
+                  <span data-i18n="mockNavValid">正常有效</span>
+                  <span class="side-count" id="sideCountValid">3</span>
+                </button>
+                <button type="button" class="side-item" data-mock-filter="ISSUE">
+                  <span data-i18n="mockNavIssue">待檢查 / 失效</span>
+                  <span class="side-count" id="sideCountIssue">3</span>
+                </button>
+                <button type="button" class="side-item" data-mock-filter="WAF">
+                  <span data-i18n="mockNavWaf">被網站擋下</span>
+                  <span class="side-count" id="sideCountWaf">1</span>
+                </button>
+              </div>
+              <div class="side-section-label" data-i18n="mockFolderSection">快速分類樹</div>
+              <div class="side-nav">
+                <button type="button" class="side-item" data-mock-cat="dev">
+                  <span data-i18n="catDev">開發技術</span><span class="side-count">2</span>
+                </button>
+                <button type="button" class="side-item" data-mock-cat="design">
+                  <span data-i18n="catDesign">設計工具</span><span class="side-count">2</span>
+                </button>
+                <button type="button" class="side-item" data-mock-cat="ai">
+                  <span data-i18n="catAi">AI 研究</span><span class="side-count">2</span>
+                </button>
+              </div>
+            </aside>
+
+            <div class="app-main">
+              <div class="kpi-row">
+                <div class="kpi-card">
+                  <div class="kpi-label" data-i18n="kpiTotal">總書籤數</div>
+                  <div class="kpi-value" id="kpiTotalVal">1,284</div>
+                  <div class="kpi-sub" data-i18n="kpiTotalSub">儲存在本機電腦</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label" data-i18n="kpiValid">正常可開啟</div>
+                  <div class="kpi-value ok" id="kpiValidVal">1,092</div>
+                  <div class="kpi-sub" id="kpiValidRate" data-i18n="kpiValidRate">85.0% 正常率</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label" data-i18n="kpiDead">失效 / 異常</div>
+                  <div class="kpi-value err" id="kpiDeadVal">148</div>
+                  <div class="kpi-sub" data-i18n="kpiDeadSub">自動幫你找歷史備份</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label" data-i18n="kpiTagged">已整理分類</div>
+                  <div class="kpi-value ai" id="kpiTaggedVal">93.4%</div>
+                  <div class="kpi-sub" data-i18n="kpiTaggedSub">規則＋選用 AI</div>
+                </div>
+              </div>
+
+              <div class="mock-toolbar">
+                <div class="mock-filters" role="group" aria-label="Status filters">
+                  <button type="button" class="chip-btn active" data-mock-filter="ALL" data-i18n="filterAll">全部</button>
+                  <button type="button" class="chip-btn" data-mock-filter="VALID" data-i18n="filterValid">正常有效</button>
+                  <button type="button" class="chip-btn" data-mock-filter="DEAD" data-i18n="filterDead">失效 / 過期</button>
+                  <button type="button" class="chip-btn" data-mock-filter="WAF" data-i18n="filterWaf">被擋下待重查</button>
+                </div>
+                <div class="mock-controls">
+                  <input type="search" class="mock-search" id="mockSearchInput" placeholder="搜尋標題、網址或標籤..." aria-label="Search sample bookmarks" />
+                  <button type="button" class="btn btn-primary btn-sm" id="simulateScanBtn" data-i18n="btnSimScan">體驗批次檢查</button>
+                </div>
+              </div>
+
+              <div class="scan-banner" id="scanBanner" aria-live="polite">
+                <span id="scanStatusText">正在同時檢查多筆書籤（每頁只讀開頭 50KB）…</span>
+                <div class="scan-bar-track"><div class="scan-bar-fill" id="scanBarFill"></div></div>
+                <span id="scanPercent" style="font-family:var(--font-mono)">0%</span>
+              </div>
+
+              <div class="mock-content-split">
+                <div class="mock-table-wrap">
+                  <table class="mock-table">
+                    <thead>
+                      <tr>
+                        <th data-i18n="colBookmark">書籤與網址</th>
+                        <th data-i18n="colStatus">檢查結果</th>
+                        <th data-i18n="colCategory">分類與標籤</th>
+                      </tr>
+                    </thead>
+                    <tbody id="mockTableBody"></tbody>
+                  </table>
+                </div>
+
+                <div class="mock-drawer" id="mockDrawer" aria-live="polite">
+                  <div class="drawer-eyebrow">
+                    <span data-i18n="drawerLabel">右側詳細資訊預覽</span>
+                    <span id="drawerStatusBadge"></span>
+                  </div>
+                  <h3 class="drawer-title" id="drawerTitle"></h3>
+                  <dl class="drawer-meta">
+                    <dt>HTTP</dt><dd id="drawerHttp"></dd>
+                    <dt data-i18n="drawerFolderLabel">所在資料夾</dt><dd id="drawerFolder"></dd>
+                    <dt data-i18n="drawerActionLabel">建議處理方式</dt><dd id="drawerAction"></dd>
+                  </dl>
+                  <p class="drawer-summary" id="drawerSummary"></p>
+                  <div class="drawer-tags" id="drawerTags"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mode 2: 380px Quick Bookmark Popup Preview -->
+          <div class="popup-stage hidden" id="previewPopup">
+            <div class="popup-stage-info">
+              <span class="chrome-badge" style="align-self:flex-start;">popup.html · 380px</span>
+              <h3 data-i18n="popupStageTitle">逛網頁時順手記下重點，不再只存一堆看不懂的標題</h3>
+              <p data-i18n="popupStageDesc">點一下瀏覽器右上角圖示就能打開 380px 快速收藏視窗，馬上看到這個網址有沒有存過（存重複也能快速切換）。當下就能選好資料夾、加上多個標籤和備註，按一下「依內容補標籤」或「立即檢查」，也能直接跳進全螢幕工作台看完整資訊。</p>
+              <ul class="feature-bullets">
+                <li data-i18n="popupB1">同步存到瀏覽器書籤與本機工作台，可勾選存完立刻檢查網址</li>
+                <li data-i18n="popupB2">區分「只從工作台移除」與「連同瀏覽器刪除」，操作前都會再次確認</li>
+                <li data-i18n="popupB3">就算在新分頁或系統頁，也能一鍵打開全螢幕工作台</li>
+              </ul>
+            </div>
+
+            <div class="popup-card" aria-label="Quick Bookmark Popup Preview">
+              <div class="popup-head">
+                <div class="popup-head-brand">
+                  <img src="./browser-extension/icons/logo.svg" alt="" width="22" height="22" />
+                  <span data-i18n="popupHeadTitle">快速收藏目前分頁</span>
+                </div>
+                <span class="status-pill valid" data-i18n="popupSavedPill">已收藏 · 正常開啟</span>
+              </div>
+              <div class="popup-body">
+                <div class="popup-field">
+                  <label data-i18n="popupLblTitle">書籤名稱</label>
+                  <div class="popup-input">MDN Web Docs — IndexedDB API</div>
+                </div>
+                <div class="popup-row-2">
+                  <div class="popup-field">
+                    <label data-i18n="popupLblFolder">瀏覽器資料夾</label>
+                    <div class="popup-input" id="popupFolderVal">開發技術 / Web APIs</div>
+                  </div>
+                  <div class="popup-field">
+                    <label data-i18n="popupLblCat">建議分類</label>
+                    <div class="popup-input" id="popupCatVal">開發技術</div>
+                  </div>
+                </div>
+                <div class="popup-field">
+                  <label data-i18n="popupLblTags">標籤</label>
+                  <div class="popup-tags-bar" id="popupTagsContainer">
+                    <span class="tag-mini">#IndexedDB</span>
+                    <span class="tag-mini">#Web API</span>
+                    <button type="button" class="chip-btn" id="popupAutoTagBtn" data-i18n="popupBtnAutoTag">+ 依內容自動補標籤</button>
+                  </div>
+                </div>
+                <div class="popup-field">
+                  <label data-i18n="popupLblNote">備註</label>
+                  <div class="popup-input" data-i18n="popupNoteVal">瀏覽器離線儲存的官方文件，之後查資料用</div>
+                </div>
+                <div class="popup-toast" id="popupToast" aria-live="polite"></div>
+              </div>
+              <div class="popup-foot">
+                <button type="button" class="btn btn-secondary btn-sm" id="popupOpenDashBtn" data-i18n="popupBtnOpenDash">到工作台看詳情</button>
+                <button type="button" class="btn btn-primary btn-sm" id="popupSaveCheckBtn" data-i18n="popupBtnSave">儲存並檢查</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Features -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">CAPABILITIES</span>
+          <h2 data-i18n="featHeading">平時隨手存、有空大整理，一個工具一次搞定</h2>
+          <p data-i18n="featSub">日常瀏覽用小視窗順手加標籤與備註；累積多了就打開全螢幕工作台，一次檢查失效網址、看重點摘要、重整資料夾並匯出備份。</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 9h4M7 13h10"/></svg>
+            </div>
+            <h3 data-i18n="f1Title">隨手收藏小視窗 ＋ 全螢幕整理工作台</h3>
+            <p data-i18n="f1Desc">點圖示開啟 380px 小視窗，當下就能挑資料夾、貼標籤、寫備註或立刻檢查；要大規模清理時，按一下就進全螢幕工作台。</p>
+            <ul class="feature-bullets">
+              <li data-i18n="f1b1">小視窗會主動提醒是否存重複，還支援自動補標籤與存完立刻檢查</li>
+              <li data-i18n="f1b2">全螢幕表格針對大螢幕設計，支援多欄位排序、跨頁全選與按 / 快速搜尋</li>
+              <li data-i18n="f1b3">頂部數據卡片一眼看出存活率，右側詳細面板直接修改同步回瀏覽器</li>
+            </ul>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon emerald">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 3h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/><path d="M12 12v6m-3-3 3 3 3-3"/></svg>
+            </div>
+            <h3 data-i18n="f2Title">3 種匯入方式，直接管理瀏覽器資料夾</h3>
+            <p data-i18n="f2Desc">可以直接讀取 Chrome / Edge 書籤、拖曳匯入多個 bookmarks.html 並自動去重複，也能把匯出的 CSV / JSON 用 Excel 改完再安全合併回來。</p>
+            <ul class="feature-bullets">
+              <li data-i18n="f2b1">樹狀卡片清楚呈現每一層資料夾，用滑鼠拖曳或方向鍵就能調整順序與層級</li>
+              <li data-i18n="f2b2">多筆搬移會先暫存在草稿預覽，確認沒問題再一次寫入，後悔還能整批復原</li>
+              <li data-i18n="f2b3">支援複製整理、直接搬移，或先存好原生 HTML 備份再安心整批替換</li>
+            </ul>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon sky">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h12M4 18h8"/><circle cx="17.5" cy="16.5" r="3.5"/><path d="m20 19 2 2"/></svg>
+            </div>
+            <h3 data-i18n="f3Title">自動抓出前 300 字重點摘要</h3>
+            <p data-i18n="f3Desc">自動濾掉網頁選單、廣告與程式碼雜訊，支援 UTF-8、Big5 與 GBK 編碼，幫你把多年前隨手存的網頁還原成好懂的文字摘要。</p>
+            <ul class="feature-bullets">
+              <li data-i18n="f3b1">在瀏覽器隔離環境安全解析網頁，不執行任何外部腳本</li>
+              <li data-i18n="f3b2">綜合網頁標題、簡介與內文段落，整理出最關鍵的前 300 字</li>
+              <li data-i18n="f3b3">不用一個一個點開網頁，看摘要和標籤就知道當初為什麼存它</li>
+            </ul>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon purple">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 9.5 9.5 3 12l6.5 2.5L12 21l2.5-6.5L21 12l-6.5-2.5L12 3Z"/></svg>
+            </div>
+            <h3 data-i18n="f4Title">本機規則免費分類 ＋ 自帶 AI 金鑰免月費</h3>
+            <p data-i18n="f4Desc">不用註冊帳號也不用付月費：離線就能靠關鍵字規則自動歸類與補標籤；想更精準整理時，填上自己的 Gemini、OpenAI 或 Claude 金鑰就能用。</p>
+            <ul class="feature-bullets">
+              <li data-i18n="f4b1">先確認網站還活著並抓好 300 字內文，再交給 AI 判斷，不對著關站頁面亂猜</li>
+              <li data-i18n="f4b2">送出前會清楚列出要傳哪些資料，收到建議後逐筆打勾才套用</li>
+              <li data-i18n="f4b3">沒有 API 金鑰也沒關係，首頁提供原生書籤下載與現成提示詞，可直接丟給慣用的 AI 工具</li>
+            </ul>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.6 7.8 8 9 4.4-1.2 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <h3 data-i18n="f5Title">省流量又精準的檢查機制，失效還能找歷史紀錄</h3>
+            <p data-i18n="f5Desc">每個網頁只讀取開頭 50KB 省流量，能揪出「打得開卻早就變成廣告待售頁」的假正常網站，遇防擋機制會自動改用背景分頁重查。</p>
+            <ul class="feature-bullets">
+              <li data-i18n="f5b1">檢查到一半可以暫停、繼續，也能只針對連線逾時的網址一鍵重試</li>
+              <li data-i18n="f5b2">就算中途重開瀏覽器，也會從上次中斷的地方接續，不會漏掉任何一筆</li>
+              <li data-i18n="f5b3">把「網址有問題（待檢查）」和「還沒分類（待整理）」分開列，整理更有條理</li>
+            </ul>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            </div>
+            <h3 data-i18n="f6Title">支援 4 種匯出格式，輕鬆轉存筆記與備份</h3>
+            <p data-i18n="f6Desc">可挑出正常網址或特定分類，匯出成 Markdown（方便貼進 Notion / Obsidian）、CSV、JSON 或瀏覽器通用的書籤 HTML，設定與規則也能一鍵備份。</p>
+            <ul class="feature-bullets">
+              <li data-i18n="f6b1">可選擇照「建議分類」或「原本的資料夾結構」分層匯出</li>
+              <li data-i18n="f6b2">CSV / JSON 會保留專屬編號（record_uid），用試算表批次編輯後能精準合併回來</li>
+              <li data-i18n="f6b3">備份設定檔時預設不會匯出 API 金鑰，分享規則也不怕外洩</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pain Points Solved -->
+    <section class="section section-alt" id="pain-points">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">WHY BOOKMARK AUDIT STUDIO</span>
+          <h2 data-i18n="painHeading">解決一般書籤工具與付費 AI 服務的 5 大困擾</h2>
+          <p data-i18n="painSub">針對累積上千筆書籤的真實痛點設計，不再怕刪錯好站、亂動資料夾救不回來，也不用再付月費。</p>
+        </div>
+
+        <div class="compare-grid">
+          <article class="compare-card">
+            <h3 class="compare-title" data-i18n="p1Title">1. 書籤存了好幾千筆，但怕弄亂根本不敢動</h3>
+            <div class="compare-cols">
+              <div class="compare-box before">
+                <span class="compare-label" data-i18n="lblBefore">傳統做法的困擾</span>
+                <span data-i18n="p1Old">瀏覽器內建的書籤管理員沒有篩選也沒有網頁摘要，手滑拖錯或刪掉整個資料夾就救不回來。</span>
+              </div>
+              <div class="compare-box after">
+                <span class="compare-label" data-i18n="lblAfter">我們的解決方式</span>
+                <span data-i18n="p1New">全螢幕工作台支援多條件篩選、移動前草稿預覽與一鍵整批復原，大改動前還會提醒先下載原生 HTML 備份。</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="compare-card">
+            <h3 class="compare-title" data-i18n="p2Title">2. 一般壞連結檢查工具常常誤判</h3>
+            <div class="compare-cols">
+              <div class="compare-box before">
+                <span class="compare-label" data-i18n="lblBefore">傳統做法的困擾</span>
+                <span data-i18n="p2Old">只看 HTTP 錯誤碼，常把有 Cloudflare 防護的好站（403/503）當成壞連結刪掉，卻沒抓出「網域過期變成待售廣告頁」的失效網站。</span>
+              </div>
+              <div class="compare-box after">
+                <span class="compare-label" data-i18n="lblAfter">我們的解決方式</span>
+                <span data-i18n="p2New">細分 8 種狀態，內建中英文過期停用與網域轉手偵測，遇到網站防擋會自動改用背景分頁確認真正畫面。</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="compare-card">
+            <h3 class="compare-title" data-i18n="p3Title">3. 市面 AI 書籤工具只看標題亂猜，還要收月費</h3>
+            <div class="compare-cols">
+              <div class="compare-box before">
+                <span class="compare-label" data-i18n="lblBefore">傳統做法的困擾</span>
+                <span data-i18n="p3Old">許多雲端 AI 工具只拿舊標題猜分類（連倒閉的網站都照分），還得註冊帳號、把書籤全上傳並按月付費。</span>
+              </div>
+              <div class="compare-box after">
+                <span class="compare-label" data-i18n="lblAfter">我們的解決方式</span>
+                <span data-i18n="p3New">先檢查網站有效並抓出前 300 字真實內容再分類；資料 100% 留在自己電腦，用自己的 AI 金鑰零月費。</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="compare-card">
+            <h3 class="compare-title" data-i18n="p4Title">4. 珍藏多年的技術文章變成 404，資料全沒了</h3>
+            <div class="compare-cols">
+              <div class="compare-box before">
+                <span class="compare-label" data-i18n="lblBefore">傳統做法的困擾</span>
+                <span data-i18n="p4Old">發現以前存的好文章已經下架或關站，除了刪掉之外完全束手無策。</span>
+              </div>
+              <div class="compare-box after">
+                <span class="compare-label" data-i18n="lblAfter">我們的解決方式</span>
+                <span data-i18n="p4New">針對 404 與連不上的網址自動查詢 Wayback Machine 歷史存檔，先看回當年內容再決定要留存筆記還是刪除。</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="compare-card wide">
+            <h3 class="compare-title" data-i18n="p5Title">5. 平時按 Ctrl+D 存書籤，根本記不得當初為什麼存</h3>
+            <div class="compare-cols">
+              <div class="compare-box before">
+                <span class="compare-label" data-i18n="lblBefore">傳統做法的困擾</span>
+                <span data-i18n="p5Old">瀏覽器原本的收藏框只能改名字和選資料夾，不能寫備註、不能加多個標籤，也看不出有沒有存重複。</span>
+              </div>
+              <div class="compare-box after">
+                <span class="compare-label" data-i18n="lblAfter">我們的解決方式</span>
+                <span data-i18n="p5New">用 380px 隨手收藏小視窗直接在當前網頁加上標籤、備註、建議分類，還能按一下立刻檢查並抓摘要。</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8-State Link Audit Matrix -->
+    <section class="section" id="states">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">8-STATE CLASSIFICATION</span>
+          <h2 data-i18n="statesHeading">不再只分正常和 404：細分 8 種網頁狀態</h2>
+          <p data-i18n="statesSub">綜合網址回應、轉跳去向、安全憑證與網頁開頭 50KB 實際內容，揪出假正常的待售網域與易主網站，大大減少誤刪好站的風險。</p>
+        </div>
+
+        <div class="state-filter-bar" role="group" aria-label="Filter states by validity">
+          <button type="button" class="chip-btn active" data-state-filter="all" data-i18n="sfAll">全部 8 種</button>
+          <button type="button" class="chip-btn" data-state-filter="true" data-i18n="sfValid">正常可用 (true)</button>
+          <button type="button" class="chip-btn" data-state-filter="false" data-i18n="sfInvalid">失效 / 異常 (false)</button>
+          <button type="button" class="chip-btn" data-state-filter="unknown" data-i18n="sfUnknown">待人工確認 (unknown)</button>
+        </div>
+
+        <div class="state-grid" id="stateGrid">
+          <article class="state-card" data-validity="true">
+            <div class="state-card-top">
+              <span class="state-code">VALID</span>
+              <span class="status-pill valid">is_valid: true</span>
+            </div>
+            <h3 data-i18n="st1Name">正常有效</h3>
+            <p class="state-criteria" data-i18n="st1Crit">網站正常回應且內容真實有效（包含需要登入的網站與多語系官網）。</p>
+            <div class="state-action" data-i18n="st1Act">保留在有效書籤庫，自動抓出前 300 字摘要並套用分類與標籤規則。</div>
+          </article>
+
+          <article class="state-card" data-validity="false">
+            <div class="state-card-top">
+              <span class="state-code">DEAD_404</span>
+              <span class="status-pill dead">is_valid: false</span>
+            </div>
+            <h3 data-i18n="st2Name">頁面不存在</h3>
+            <p class="state-criteria" data-i18n="st2Crit">網站明確回應 HTTP 404（找不到頁面）或 410（已永久移除）。</p>
+            <div class="state-action" data-i18n="st2Act">歸到失效清理區，並自動到 Wayback Machine 幫你找有沒有歷史備份。</div>
+          </article>
+
+          <article class="state-card" data-validity="false">
+            <div class="state-card-top">
+              <span class="state-code">DEAD_UNREACHABLE</span>
+              <span class="status-pill dead">is_valid: false</span>
+            </div>
+            <h3 data-i18n="st3Name">無法連線</h3>
+            <p class="state-criteria" data-i18n="st3Crit">網域名稱查不到、伺服器已關閉或連線遭到拒絕。</p>
+            <div class="state-action" data-i18n="st3Act">歸到失效清理區，同時自動查詢 Wayback Machine 協助找回舊文章。</div>
+          </article>
+
+          <article class="state-card" data-validity="false">
+            <div class="state-card-top">
+              <span class="state-code">TIMEOUT</span>
+              <span class="status-pill warn">is_valid: false</span>
+            </div>
+            <h3 data-i18n="st4Name">連線逾時</h3>
+            <p class="state-criteria" data-i18n="st4Crit">等待回應超過設定時間（預設 8 秒，可到設定畫面自行調整）。</p>
+            <div class="state-action" data-i18n="st4Act">系統會自動低優先順序重試，也可按一鍵「重新檢查逾時項目」。</div>
+          </article>
+
+          <article class="state-card" data-validity="false">
+            <div class="state-card-top">
+              <span class="state-code">SSL_ERROR</span>
+              <span class="status-pill warn">is_valid: false</span>
+            </div>
+            <h3 data-i18n="st5Name">安全憑證異常</h3>
+            <p class="state-criteria" data-i18n="st5Crit">HTTPS 安全憑證過期、網域對不上或憑證無效。</p>
+            <div class="state-action" data-i18n="st5Act">加上安全警告標記歸入待確認，讓你人工開看看再決定留或刪。</div>
+          </article>
+
+          <article class="state-card" data-validity="false">
+            <div class="state-card-top">
+              <span class="state-code">SOFT_404_PARKED</span>
+              <span class="status-pill dead">is_valid: false</span>
+            </div>
+            <h3 data-i18n="st6Name">網域已停用／待售</h3>
+            <p class="state-criteria" data-i18n="st6Crit">雖然打得開（HTTP 200），但實際上是 HugeDomains、Sedo 等網域待售頁或假性 404。</p>
+            <div class="state-action" data-i18n="st6Act">靠中英文待售與停用頁特徵規則揪出來，避免留著早已失效的空殼連結。</div>
+          </article>
+
+          <article class="state-card" data-validity="false">
+            <div class="state-card-top">
+              <span class="state-code">DOMAIN_CHANGED</span>
+              <span class="status-pill warn">is_valid: false</span>
+            </div>
+            <h3 data-i18n="st7Name">網站已易主／異常轉址</h3>
+            <p class="state-criteria" data-i18n="st7Crit">被轉跳到完全無關的新網站（例如舊部落格關站轉址）、標題對不上或變成廣告頁。</p>
+            <div class="state-action" data-i18n="st7Act">主動提醒你確認網站是不是已經換人經營或關站，避免誤點奇怪網頁。</div>
+          </article>
+
+          <article class="state-card" data-validity="unknown">
+            <div class="state-card-top">
+              <span class="state-code">BLOCKED_WAF</span>
+              <span class="status-pill waf">is_valid: unknown</span>
+            </div>
+            <h3 data-i18n="st8Name">被網站防護擋下</h3>
+            <p class="state-criteria" data-i18n="st8Crit">遇到 HTTP 403 / 429 / 503 或 Cloudflare 人類驗證攔截畫面。</p>
+            <div class="state-action" data-i18n="st8Act">不會直接判死，自動改用背景分頁開啟確認真實畫面，避免誤刪正常網站。</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Target Audiences -->
+    <section class="section section-alt" id="audiences">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">WHO IT'S FOR</span>
+          <h2 data-i18n="audHeading">特別適合這 4 類常用瀏覽器存資料的人</h2>
+          <p data-i18n="audSub">不論你在做個人知識庫、寫程式查文件、在公司和家裡同步書籤，或需要整理主題清單，都能順手上手。</p>
+        </div>
+
+        <div class="audience-grid">
+          <article class="audience-card">
+            <span class="audience-tag" data-i18n="aud1Tag">個人知識管理</span>
+            <h3 data-i18n="aud1Title">重度資料收藏家與知識工作者</h3>
+            <p data-i18n="aud1Desc">瀏覽器裡存了 1,000～10,000+ 筆書籤，習慣定期把好文章和實用工具整理進 Notion、Obsidian 或筆記軟體。</p>
+            <div class="audience-fav" data-i18n="aud1Fav">最實用功能：自動抓前 300 字摘要、匯出結構化 Markdown 清單、標籤與備註管理。</div>
+          </article>
+
+          <article class="audience-card">
+            <span class="audience-tag" data-i18n="aud2Tag">工程與設計</span>
+            <h3 data-i18n="aud2Title">軟體工程師、設計師與研究人員</h3>
+            <p data-i18n="aud2Desc">長年收藏大量 GitHub 專案、技術部落格、API 文件與設計靈感，很多舊網站早已過期搬家，而且很在意資料隱私。</p>
+            <div class="audience-fav" data-i18n="aud2Fav">最實用功能：資料 100% 留在本機、抓出過期廣告頁與易主網站、Wayback 找回舊文、自帶 AI 金鑰。</div>
+          </article>
+
+          <article class="audience-card">
+            <span class="audience-tag" data-i18n="aud3Tag">跨電腦同步</span>
+            <h3 data-i18n="aud3Title">在多台電腦、多個帳號切換的上班族</h3>
+            <p data-i18n="aud3Desc">同時用公司電腦、家用電腦或多個瀏覽器設定檔，需要定期合併書籤、去掉重複項目並統一資料夾架構。</p>
+            <div class="audience-fav" data-i18n="aud3Fav">最實用功能：匯入多份 bookmarks.html 自動去重、用 Excel 改 CSV / JSON 再安全合併回來、一鍵同步回瀏覽器。</div>
+          </article>
+
+          <article class="audience-card">
+            <span class="audience-tag" data-i18n="aud4Tag">內容與策展</span>
+            <h3 data-i18n="aud4Title">內容創作者、編輯與資源整理者</h3>
+            <p data-i18n="aud4Desc">平時隨時蒐集主題參考資料、記下推薦重點，定期整理成公開資源包、專題清單或電子報素材。</p>
+            <div class="audience-fav" data-i18n="aud4Fav">最實用功能：小視窗隨手加註重點與標籤、照分類或資料夾分層匯出乾淨 Markdown 清單。</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Stage Workflow & Highlights -->
+    <section class="section" id="workflow">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">HOW IT WORKS</span>
+          <h2 data-i18n="wfHeading">4 個步驟，在本機安全完成所有整理</h2>
+          <p data-i18n="wfSub">從匯入、檢查到寫回瀏覽器，每一步都能先預覽、先備份，弄錯還能復原，整理多年舊書籤完全沒壓力。</p>
+        </div>
+
+        <div class="banner-frame">
+          <img id="workflowBannerImg" src="./assets/banner.svg" alt="Bookmark Audit Studio 4-Stage Local Workflow" loading="lazy" />
+        </div>
+
+        <div class="workflow-grid">
+          <div class="step-card">
+            <span class="step-num">STEP 01</span>
+            <h3 data-i18n="w1Title">匯入書籤來源</h3>
+            <p data-i18n="w1Desc">一鍵讀取 Chrome / Edge 書籤、拖曳匯入 bookmarks*.html，或把 Excel 改完的 CSV / JSON 合併回來，完整保留原本資料夾。</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">STEP 02</span>
+            <h3 data-i18n="w2Title">自動批次檢查</h3>
+            <p data-i18n="w2Desc">在背景同時檢查多筆網址且只讀開頭 50KB；被防護擋下自動用背景分頁補查，失效網址自動找歷史存檔。</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">STEP 03</span>
+            <h3 data-i18n="w3Title">看摘要、加標籤與分類</h3>
+            <p data-i18n="w3Desc">自動整理出前 300 字重點摘要並套用關鍵字規則，也能勾選書籤預覽 AI 建議的新標籤和資料夾位置。</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">STEP 04</span>
+            <h3 data-i18n="w4Title">安心寫回與匯出</h3>
+            <p data-i18n="w4Desc">確認資料夾移動草稿後一次寫回瀏覽器，同時可匯出 Markdown、CSV、JSON 或乾淨的書籤 HTML 備份。</p>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="callout-panel">
+            <h3>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7l2 3h9v11H3z"/><path d="M9 14h6m-2-2 2 2-2 2"/></svg>
+              <span data-i18n="c1Title">移動資料夾先預覽草稿，後悔也能一鍵復原</span>
+            </h3>
+            <p data-i18n="c1Desc">整理上百個資料夾不用每拖一次就改到瀏覽器。所有拖曳、改順序與調整層級都會先暫存在預覽畫面裡，排滿意了再按「儲存所有移動」一次生效；萬一改變心意，按一下「復原上次儲存」就能整批退回原樣。</p>
+            <div class="kbd-row">
+              <span class="kbd-chip"><kbd>↑</kbd> <kbd>↓</kbd> <span data-i18n="kbdReorder">調整同層順序</span></span>
+              <span class="kbd-chip"><kbd>←</kbd> <kbd>→</kbd> <span data-i18n="kbdLevel">升級 / 降級層級</span></span>
+              <span class="kbd-chip"><kbd>/</kbd> <span data-i18n="kbdSearch">跳到搜尋欄</span></span>
+              <span class="kbd-chip"><kbd>⠿</kbd> <span data-i18n="kbdDrag">拖曳搬移</span></span>
+            </div>
+          </div>
+
+          <div class="callout-panel">
+            <h3>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.6 7.8 8 9 4.4-1.2 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span data-i18n="c2Title">資料 100% 留在本機，隱私透明看得見</span>
+            </h3>
+            <p data-i18n="c2Desc">本專案沒有架設任何雲端伺服器。你的所有書籤明細與摘要都只存在自己電腦的瀏覽器資料庫裡，設定也只留在本機。只有在檢查網址、查 Wayback 歷史存檔，或你自己填金鑰並點確認用 AI 時才會對外連線；匯出設定檔時預設也不會包含 API 金鑰。</p>
+            <div class="kbd-row">
+              <span class="kbd-chip" data-i18n="priv1">資料只存本機電腦</span>
+              <span class="kbd-chip" data-i18n="priv2">送 AI 前先預覽欄位</span>
+              <span class="kbd-chip" data-i18n="priv3">匯出設定預設不含金鑰</span>
+              <a class="kbd-chip" href="./privacy.html" style="color:var(--primary);border-color:var(--primary);" data-i18n="footerPrivacy">隱私權政策</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start & Installation -->
+    <section class="section section-alt" id="install">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">GETTING STARTED</span>
+          <h2 data-i18n="installHeading">3 分鐘載入擴充功能，馬上開始整理</h2>
+          <p data-i18n="installSub">支援 Google Chrome 與 Microsoft Edge，可直接載入編譯好的 dist 資料夾，也能自己從原始碼建置。</p>
+        </div>
+
+        <div class="install-shell">
+          <div class="tab-bar" role="tablist" aria-label="Installation modes">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="tab-load" data-i18n="tabLoad">1. 在 Chrome / Edge 安裝</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-ai" data-i18n="tabAi">2. 用 AI 協助分類</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-dev" data-i18n="tabDev">3. 開發者建置與測試</button>
+          </div>
+
+          <div class="tab-panel active" id="tab-load" role="tabpanel">
+            <ol class="install-steps">
+              <li>
+                <span class="step-badge">1</span>
+                <div>
+                  <h4 data-i18n="s1Title">打開瀏覽器的擴充功能頁面</h4>
+                  <p data-i18n-html="s1Desc">在 Chrome 網址列輸入 <code class="inline-code">chrome://extensions/</code>，或在 Edge 輸入 <code class="inline-code">edge://extensions/</code>。</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-badge">2</span>
+                <div>
+                  <h4 data-i18n="s2Title">打開「開發人員模式」</h4>
+                  <p data-i18n="s2Desc">把頁面右上角（或 Edge 左側）的「開發人員模式（Developer mode）」開關打開。</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-badge">3</span>
+                <div>
+                  <h4 data-i18n="s3Title">載入未封裝項目（選 dist 資料夾）</h4>
+                  <p data-i18n-html="s3Desc">按「載入未封裝項目（Load unpacked）」，選擇專案裡的 <code class="inline-code">browser-extension/dist</code> 資料夾（裡面已含 <code class="inline-code">manifest.json</code>、<code class="inline-code">popup.html</code> 與 <code class="inline-code">dashboard.html</code>）。</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-badge">4</span>
+                <div>
+                  <h4 data-i18n="s4Title">點圖示隨手收藏，或打開全螢幕工作台</h4>
+                  <p data-i18n="s4Desc">把圖示釘選到工具列上，點一下就能用 380px 小視窗收藏目前網頁，或按「開啟工作台」進入全螢幕畫面讀取並檢查所有書籤。</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <div class="tab-panel" id="tab-ai" role="tabpanel">
+            <ol class="install-steps">
+              <li>
+                <span class="step-badge">A</span>
+                <div>
+                  <h4 data-i18n="ai1Title">方式一：填自己的 AI 金鑰在工作台內直接用（Gemini / OpenAI / Claude）</h4>
+                  <p data-i18n="ai1Desc">到「系統設定」選好供應商與模型並存下 API 金鑰。在「全部書籤」勾選要整理的項目，按「AI 補標籤」或「AI 推薦資料夾」，先看清要送哪些資料、預覽每一筆建議，打勾同意後才會套用。</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-badge">B</span>
+                <div>
+                  <h4 data-i18n="ai2Title">方式二：完全不用 API 金鑰，下載書籤交給慣用的 AI 整理</h4>
+                  <p data-i18n="ai2Desc">在首頁按一下下載瀏覽器原生書籤 HTML（例如 bookmarks_2026_12_8.html），複製現成提示詞貼給 ChatGPT、Claude、Gemini 等工具整理出新版 HTML，確認留好原備份後再從瀏覽器書籤管理員匯入即可。</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <div class="tab-panel" id="tab-dev" role="tabpanel">
+            <p style="margin-top:0;color:var(--muted);font-size:0.92rem;" data-i18n="devLead">請使用 Node.js 22.12 以上版本（相容 Vite 7），在 browser-extension/ 資料夾執行以下指令來安裝、打包與測試：</p>
+            <div class="code-block">
+              <div class="code-block-header">
+                <span>bash — browser-extension/</span>
+                <button type="button" class="copy-btn" data-copy-target="codeBuild" data-i18n="btnCopy">複製指令</button>
+              </div>
+              <pre id="codeBuild"><code>git clone https://github.com/bruce-yang-422/bookmark-audit-studio.git
+cd bookmark-audit-studio/browser-extension
+
+# Install dependencies
+npm ci
+
+# Build clean unpacked extension to dist/
+npm run build
+
+# Watch mode (auto-rebuild dist/)
+npm run dev
+
+# Run unit &amp; integration test suite
+npm test</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section class="section" id="architecture">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">ARCHITECTURE</span>
+          <h2 data-i18n="archHeading">清楚俐落的三層本機架構，完全免架伺服器</h2>
+          <p data-i18n="archSub">採用 Chrome / Edge Manifest V3 標準，以 Vite 7 同時打包隨手收藏小視窗與全螢幕工作台，核心邏輯純本機執行。</p>
+        </div>
+
+        <div class="arch-grid">
+          <div class="arch-layer">
+            <span class="arch-tag">LAYER 01 · WORKSPACE &amp; POPUP UI</span>
+            <h3 data-i18n="a1Title">使用介面（小視窗 ＋ 全螢幕工作台）</h3>
+            <ul class="arch-list">
+              <li><strong>popup.html (380px)</strong><span data-i18n="a1i1">380px 隨手收藏小視窗：快速收藏、切換重複網址、單頁檢查，一鍵跳到工作台該筆詳情</span></li>
+              <li><strong>dashboard.html &amp; dashboard/</strong><span data-i18n="a1i2">全螢幕工作台：以 Vue 3 + Arco Design Vue 打造流暢大表格，搭配右側詳情面板與資料夾草稿樹</span></li>
+              <li><strong>Vite 7 Build → dist/</strong><span data-i18n="a1i3">一行 Vite 7 指令即可打包出乾淨可直接載入的 dist 擴充資料夾</span></li>
+            </ul>
+          </div>
+
+          <div class="arch-layer">
+            <span class="arch-tag">LAYER 02 · ENGINE &amp; PARSER</span>
+            <h3 data-i18n="a2Title">背景檢查與網頁解析</h3>
+            <ul class="arch-list">
+              <li><strong>background/service-worker.js</strong><span data-i18n="a2i1">背景服務負責多筆排程檢查、8 種狀態判別、中斷接續與寫回瀏覽器書籤</span></li>
+              <li><strong>offscreen/</strong><span data-i18n="a2i2">透過瀏覽器隔離的 Offscreen 環境安全解析 HTML，擷取前 300 字重點摘要</span></li>
+              <li><strong>lib/ ES Modules</strong><span data-i18n="a2i3">獨立模組處理書籤解析、關鍵字／AI 分類、record_uid 合併配對與 4 種格式匯出</span></li>
+            </ul>
+          </div>
+
+          <div class="arch-layer">
+            <span class="arch-tag">LAYER 03 · LOCAL STORAGE</span>
+            <h3 data-i18n="a3Title">本機儲存與瀏覽器同步</h3>
+            <ul class="arch-list">
+              <li><strong>IndexedDB</strong><span data-i18n="a3i1">用瀏覽器內建 IndexedDB 穩定保存數萬筆書籤明細、摘要、標籤與建議分類</span></li>
+              <li><strong>chrome.storage.local</strong><span data-i18n="a3i2">用 chrome.storage.local 記錄檢查設定、介面偏好、自訂規則與中斷進度</span></li>
+              <li><strong>chrome.bookmarks</strong><span data-i18n="a3i3">透過 chrome.bookmarks 直接建立、改名、搬移、排序與同步瀏覽器真實資料夾</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="docs-bar">
+          <div>
+            <strong style="font-size:0.96rem;" data-i18n="docsTitle">看更多完整說明文件</strong>
+            <div style="font-size:0.84rem;color:var(--muted);" data-i18n="docsDesc">功能清單、產品定位企劃、操作說明書與技術說明都收錄在專案裡，歡迎隨時翻閱。</div>
+          </div>
+          <div class="docs-links">
+            <a class="doc-pill" href="./README.md">README (繁中)</a>
+            <a class="doc-pill" href="./README.en.md">README (EN)</a>
+            <a class="doc-pill" href="./docs/功能清單.md" data-i18n="docFeat">功能清單</a>
+            <a class="doc-pill" href="./docs/產品定位與行銷企劃書.md" data-i18n="docPitch">產品定位企劃</a>
+            <a class="doc-pill" href="./docs/操作說明書.md" data-i18n="docManual">操作說明書</a>
+            <a class="doc-pill" href="./docs/開發技術說明.md" data-i18n="docTech">開發技術說明</a>
+            <a class="doc-pill" href="./privacy.html" data-i18n="footerPrivacy">隱私權政策</a>
+            <a class="doc-pill" href="./LICENSE">MIT License</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-alt" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">FAQ</span>
+          <h2 data-i18n="faqHeading">常見問題</h2>
+          <p data-i18n="faqSub">關於小視窗與工作台分工、安裝方式、隱私安全、Excel 編輯合併與還原的快速解答。</p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>
+              <span data-i18n="q1">點右上角圖示的小視窗，和全螢幕工作台有什麼差別？</span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body" data-i18n="a1">點工具列圖示會跳出 380px 快速收藏小視窗，方便你逛網頁時順手收藏、換資料夾、補標籤或檢查這一頁；按小視窗裡的「開啟工作台」（或從擴充功能選項進入）就會打開全螢幕工作台，如果目前網頁已經在工作台裡，還會自動幫你打開它的詳細資訊面板。</div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span data-i18n="q2">載入未封裝項目失敗了，應該要選哪一個資料夾？</span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body" data-i18n="a2">請選打包出來的 browser-extension/dist 資料夾（不要選最外層專案資料夾），裡面才會有編譯好的 manifest.json、popup.html 與 dashboard.html。如果還沒打包，請先到 browser-extension/ 執行 npm ci && npm run build。</div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span data-i18n="q3">我的書籤會被上傳到別人的伺服器嗎？需要付月費嗎？</span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body" data-i18n="a3">完全不會上傳，也不收任何月費。所有書籤、摘要、標籤和設定都只存在你自己電腦的瀏覽器裡。只有當你開始檢查網址、開啟 Wayback 歷史查詢，或自己填入金鑰並確認使用 Gemini / OpenAI / Claude 時，瀏覽器才會直接連向那些目標服務。</div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span data-i18n="q4">匯出 CSV 或 JSON 用 Excel 改完之後，怎麼安全合併回工作台？</span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body" data-i18n="a4">編輯時請保留每一列的 record_uid 和原始網址，匯回時選「合併更新現有欄位」，系統會核對編號和原始網址精準更新；萬一有缺編號或對不上的資料會自動略過並告訴你原因，不會把原本資料蓋壞。</div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span data-i18n="q5">一次調整很多資料夾，或整批替換瀏覽器書籤安全嗎？弄錯能救回來嗎？</span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="faq-body" data-i18n="a5">調整資料夾順序和搬移都會先在草稿裡預覽，存檔後在同個分頁也能按「復原上次儲存」整批還原。如果使用「整批替換目前瀏覽器書籤」，系統會先引導你下載目前書籤的原生 HTML 備份，而且要等新資料夾全部建好才會移掉舊的，隨時都能還原。</div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="brand">
+          <img src="./browser-extension/icons/logo.svg" alt="" width="24" height="24" />
+          <span data-i18n="brandName">書籤檢測分類工作室</span>
+          <span style="font-weight:600;color:var(--muted);font-size:0.84rem;">Bookmark Audit Studio</span>
+        </div>
+        <p class="footer-note" data-i18n="footerNote">開源免費的 Chrome / Edge 本機書籤檢測、摘要與整理工具，採用 MIT 授權。</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/bruce-yang-422/bookmark-audit-studio" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="./README.md">README</a>
+        <a href="./docs/產品定位與行銷企劃書.md" data-i18n="docPitch">產品定位企劃</a>
+        <a href="./docs/操作說明書.md" data-i18n="docManual">操作說明書</a>
+        <a href="./docs/開發技術說明.md" data-i18n="docTech">開發技術說明</a>
+        <a href="./privacy.html" data-i18n="footerPrivacy">隱私權政策</a>
+        <a href="./LICENSE">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Showcase i18n bundles & app script -->
+  <script defer src="./site/i18n/registry.js"></script>
+  <script defer src="./site/i18n/zh-TW.js"></script>
+  <script defer src="./site/i18n/en.js"></script>
+  <script defer src="./site/i18n/id.js"></script>
+  <script defer src="./site/i18n/vi.js"></script>
+  <script defer src="./site/i18n/th.js"></script>
+  <script defer src="./site/i18n/ja.js"></script>
+  <script defer src="./site/i18n/ko.js"></script>
+  <script defer src="./site/i18n/zh-CN.js"></script>
+  <script defer src="./site/i18n/de.js"></script>
+  <script defer src="./site/i18n/fr.js"></script>
+  <script defer src="./site/i18n/es.js"></script>
+  <script defer src="./site/i18n/pt-BR.js"></script>
+  <script defer src="./site/i18n/pt-PT.js"></script>
+  <script defer src="./site/app.js"></script>
+</body>
+</html>

@@ -7,10 +7,11 @@
   <link rel="icon" type="image/svg+xml" href="./assets/logo-DlI_-qnd.svg" />
   <link rel="icon" type="image/png" sizes="48x48" href="./assets/icon48-UlwS4XMj.png" />
   <link rel="shortcut icon" href="./assets/logo-DGuRlsRG.ico" />
-  <script type="module" crossorigin src="./assets/dashboard-C5N621Q_.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/preferences-DD9jswSx.js">
+  <script type="module" crossorigin src="./assets/dashboard-CVMx-AUA.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-B5Qt9EMX.js">
+  <link rel="modulepreload" crossorigin href="./assets/preferences-UVAEOTmG.js">
   <link rel="stylesheet" crossorigin href="./assets/preferences-lcWO6ftr.css">
-  <link rel="stylesheet" crossorigin href="./assets/dashboard-DxHF1kf-.css">
+  <link rel="stylesheet" crossorigin href="./assets/dashboard-D-K1nYen.css">
 </head>
 <body>
   <div class="layout">
@@ -248,8 +249,10 @@
                 <input id="bulkTags" class="select select-sm" list="knownTags" placeholder="搜尋或輸入標籤" aria-label="批次操作的標籤" />
                 <datalist id="knownTags"></datalist>
                 <button id="btnBulkTags" class="btn btn-secondary btn-sm">套用標籤</button>
+                <button id="btnAiSuggestTags" type="button" class="btn btn-outline btn-sm">AI 補標籤</button>
                 <button id="btnClearSelection" class="btn btn-outline btn-sm">清除勾選</button>
                 <button id="btnBulkMoveFolder" class="btn btn-secondary btn-sm"><svg class="ui-icon" aria-hidden="true"><use href="./assets/interface-Dt6RzR0_.svg#folder"></use></svg> 移至分類資料夾</button>
+                <button id="btnAiSuggestFolders" type="button" class="btn btn-outline btn-sm">AI 推薦資料夾</button>
                 <details class="column-preferences">
                   <summary>建議分類</summary>
                   <select id="bulkCategorySelect" class="select select-sm" aria-label="建議分類"></select>
@@ -901,6 +904,15 @@
       <p><label><input type="checkbox" id="replaceBackupConfirmed" disabled /> 我已保存備份，並同意移除舊書籤</label></p>
       <button value="cancel" class="btn btn-outline">取消</button>
       <button id="confirmBrowserReplacement" value="replace" class="btn btn-danger" disabled>套用並替換全部書籤</button>
+    </form>
+  </dialog>
+  <dialog id="aiOrganizationReview" aria-labelledby="aiOrganizationTitle">
+    <h2 id="aiOrganizationTitle">AI 整理建議</h2>
+    <p id="aiOrganizationHint" class="muted"></p>
+    <div id="aiOrganizationSuggestions"></div>
+    <form method="dialog" class="bulk-controls">
+      <button value="cancel" class="btn btn-outline" autofocus>取消</button>
+      <button id="applyAiOrganization" value="apply" class="btn btn-primary">套用勾選建議</button>
     </form>
   </dialog>
   <dialog id="folderPicker" aria-labelledby="folderPickerTitle">

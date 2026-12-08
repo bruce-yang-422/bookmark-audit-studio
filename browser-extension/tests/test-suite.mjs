@@ -47,13 +47,13 @@ async function test(name, fn) {
 
 console.log('\n=== 書籤檢測分類工作室 (Bookmark Audit Studio) Test Suite ===\n');
 
-// 1. Manifest V3 (No Popup, Full-screen Dashboard)
-await test('manifest.json conforms to v2 spec (no default_popup, opens dashboard.html)', () => {
+// 1. Extension entry points
+await test('manifest.json opens the popup and keeps the dashboard options page', () => {
   const manifestPath = path.join(extRoot, 'manifest.json');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.action.default_popup, undefined, 'default_popup must be removed in v2');
+  assert.equal(manifest.action.default_popup, 'popup.html');
   assert.equal(manifest.options_ui.page, 'dashboard.html');
   assert.equal(manifest.options_ui.open_in_tab, true);
 
@@ -245,8 +245,8 @@ await test('analyzePageContent accurately detects SOFT_404_PARKED, DOMAIN_CHANGE
   assert.equal(googleSpa.is_valid, true);
 });
 
-// 7. v2 Export Format Compliance (Section 4.1 JSON, Section 4.2 Markdown, CSV, Netscape HTML)
-await test('Exporters strictly match v2 Section 4.1 JSON & Section 4.2 Markdown plus CSV/HTML', () => {
+// 7. Export format coverage
+await test('Exporters preserve the expected JSON, Markdown, CSV, and Netscape HTML formats', () => {
   const sampleRecords = [
     {
       id: 'bm_1024',
@@ -453,8 +453,29 @@ await test('classifyBatchWithAI supports Anthropic Claude Messages API', async (
     assert.equal(capturedInit.headers['anthropic-dangerous-direct-browser-access'], 'true');
     const bodyObj = JSON.parse(capturedInit.body);
     assert.equal(bodyObj.model, 'claude-haiku-5-5');
+    for (const parameter of ['temperature', 'top_p', 'top_k']) {
+      assert.equal(Object.hasOwn(bodyObj, parameter), false);
+    }
     assert.equal(out.length, 1);
     assert.equal(out[0].category, '開發技術');
+    const item = { id: 'bm_1', original_url: 'https://example.com/private?token=test', bookmark_title: 'Rendering', tags: ['前端'], folder_path: '個人分類' };
+    await classifyBatchWithAI([item], { provider: 'claude', apiKey: 'test', organizeMode: 'tags' });
+    const tagPrompt = JSON.parse(capturedInit.body).messages[0].content;
+    assert.match(tagPrompt, /"hostname":"example.com".*"tags":\["前端"\]/);
+    assert.doesNotMatch(tagPrompt, /token=test|個人分類/);
+    await classifyBatchWithAI([item], { provider: 'claude', apiKey: 'test', organizeMode: 'folders', folders: [{ id: '7', path: '技術' }] });
+    const folderPrompt = JSON.parse(capturedInit.body).messages[0].content;
+    assert.match(folderPrompt, /"folders":\[\{"id":"7","path":"技術"\}\]/);
+    assert.match(folderPrompt, /"currentFolder":"個人分類"/);
+    assert.match(folderPrompt, /"action":"keep".*"action":"move".*"action":"create"/);
+    assert.doesNotMatch(folderPrompt, /token=test/);
+    globalThis.fetch = async () => ({
+      ok: false, status: 400, json: async () => ({ error: { message: 'Unsupported parameter' } }),
+    });
+    await assert.rejects(
+      classifyBatchWithAI([item], { provider: 'claude', apiKey: 'test', organizeMode: 'tags' }),
+      /HTTP 400.*Unsupported parameter/
+    );
     assert.deepEqual(out[0].tags, ['前端', '渲染']);
   } finally {
     globalThis.fetch = originalFetch;

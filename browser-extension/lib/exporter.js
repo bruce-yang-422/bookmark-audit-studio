@@ -226,7 +226,7 @@ function escapeMarkdownLinkText(text) {
 
 /**
  * Build Section 4.2 compliant Markdown report.
- * Supports groupBy: 'category' (default per v2 spec) | 'folder'
+ * Supports groupBy: 'category' (default) | 'folder'
  */
 export function exportToMarkdownString(
   items,

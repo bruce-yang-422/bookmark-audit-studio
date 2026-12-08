@@ -820,6 +820,115 @@ $('btnBulkCategory').addEventListener('click', async () => {
   showToast(`已將 ${data.updated} 筆書籤修改為「${category}」`);
 });
 
+function reviewAiSuggestions(suggestions) {
+  const dialog = $('aiOrganizationReview');
+  const apply = $('applyAiOrganization');
+  const foldersMode = !suggestions[0].tags;
+  $('aiOrganizationTitle').textContent = t(foldersMode ? 'AI 推薦資料夾' : 'AI 補標籤');
+  $('aiOrganizationHint').textContent = t(foldersMode
+    ? '套用勾選項目後，會依建議建立資料夾或寫入目的地。'
+    : '勾選要補上的標籤建議。');
+  const entries = suggestions.map((suggestion) => {
+    const row = document.createElement('label');
+    row.className = 'ai-suggestion';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.disabled = Boolean(suggestion.keep);
+    checkbox.checked = !checkbox.disabled;
+    const details = document.createElement('span');
+    const title = document.createElement('strong');
+    title.textContent = suggestion.title;
+    const proposed = document.createElement('small');
+    proposed.className = 'muted';
+    if (foldersMode) {
+      const current = document.createElement('small');
+      current.className = 'muted';
+      current.textContent = t('目前位置：{path}', { path: suggestion.currentPath || t('未分類') });
+      details.append(title, current);
+      proposed.textContent = suggestion.keep ? t('保留原位') : t(suggestion.folder.newTitle
+        ? '建立資料夾並移入：{path}' : '移至現有資料夾：{path}', { path: suggestion.folder.path });
+    } else {
+      details.append(title);
+      proposed.textContent = suggestion.tags.map((tag) => `#${tag}`).join(' · ');
+    }
+    details.append(proposed);
+    if (suggestion.reason) {
+      const reason = document.createElement('small');
+      reason.className = 'muted';
+      reason.textContent = suggestion.reason;
+      details.append(reason);
+    }
+    row.append(checkbox, details);
+    return { row, checkbox, suggestion };
+  });
+  const list = $('aiOrganizationSuggestions');
+  list.replaceChildren(...entries.map(({ row }) => row));
+  apply.disabled = !entries.some(({ checkbox }) => checkbox.checked);
+  list.onchange = () => { apply.disabled = !entries.some(({ checkbox }) => checkbox.checked); };
+  dialog.returnValue = 'cancel';
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => {
+      resolve(dialog.returnValue === 'apply' ? entries.filter(({ checkbox }) => checkbox.checked).map(({ suggestion }) => suggestion) : []);
+    }, { once: true });
+    dialog.showModal();
+  });
+}
+
+async function organizeSelectedWithAi(organizeMode) {
+  const ids = [...selectedIds];
+  if (!ids.length) return;
+  if (!state.settings?.aiApiKey || !state.settings.aiProvider || state.settings.aiProvider === 'none') {
+    showToast(t('請先在系統設定選擇 AI 供應商並填入 API Key'));
+    switchView('settings');
+    return;
+  }
+  const message = organizeMode === 'tags'
+    ? '將 {count} 筆書籤的網域、標題、摘要與現有標籤送給設定中的 AI 供應商。要產生補標籤建議嗎？'
+    : '將 {count} 筆書籤的網域、標題、摘要、標籤、目前位置及可選資料夾送給設定中的 AI 供應商。要推薦資料夾嗎？';
+  if (!confirm(t(message, { count: ids.length }))) return;
+  const buttons = [$('btnAiSuggestTags'), $('btnAiSuggestFolders')];
+  buttons.forEach((button) => { button.disabled = true; });
+  try {
+    const suggestions = [];
+    for (let index = 0; index < ids.length; index += 12) {
+      showToast(t('AI 分析中（{done}/{total}）', { done: Math.min(index + 12, ids.length), total: ids.length }));
+      const data = await sendBg(MSG_TYPE.RUN_AI_CLASSIFY, { ids: ids.slice(index, index + 12), organizeMode });
+      suggestions.push(...data.suggestions);
+    }
+    if (!suggestions.length) {
+      showToast(t('AI 沒有找到可套用的建議'));
+      return;
+    }
+    const approved = await reviewAiSuggestions(suggestions);
+    if (!approved.length) return;
+    let applied = 0;
+    let failures = 0;
+    for (const { id, folder, tags } of approved) {
+      try {
+        const data = folder
+          ? await sendBg(MSG_TYPE.MOVE_RECORDS_TO_FOLDER, { ids: [id], targetFolderId: folder.id, newFolderTitle: folder.newTitle })
+          : await sendBg(MSG_TYPE.BULK_UPDATE_RECORDS, { ids: [id], patch: { addTags: tags } });
+        const updated = folder ? data.movedCount + data.createdCount : data.updated;
+        if (updated) selectedIds.delete(id);
+        applied += updated;
+        failures += Number(!updated);
+        chromeFolders = data.folders || chromeFolders;
+        applyFullState(data);
+      } catch {
+        failures++;
+      }
+    }
+    showToast(t('已套用 {applied} 筆 AI 建議，未完成 {failed} 筆', { applied, failed: failures }));
+  } catch (error) {
+    showToast(t('AI 整理失敗：{message}', { message: error.message }));
+  } finally {
+    buttons.forEach((button) => { button.disabled = false; });
+  }
+}
+
+$('btnAiSuggestTags').addEventListener('click', () => organizeSelectedWithAi('tags'));
+$('btnAiSuggestFolders').addEventListener('click', () => organizeSelectedWithAi('folders'));
+
 $('btnBulkMoveFolder').addEventListener('click', async () => {
   const button = $('btnBulkMoveFolder');
   if (button.disabled) return;
@@ -2348,9 +2457,25 @@ $('rulesInputImportConfig').addEventListener('change', (e) => {
 });
 
 // Live incremental updates from Service Worker
+function showFocusedRecord(uid) {
+  const record = state.records.find(({ record_uid }) => record_uid === uid);
+  if (record) {
+    switchView('all');
+    if (currentView === 'all') openDrawer(record.id);
+  }
+}
+
 chrome.runtime.onMessage.addListener((message) => {
+  if (message?.type === MSG_TYPE.OPEN_DASHBOARD && message.focusExisting) {
+    showFocusedRecord(message.focusRecordUid);
+    return;
+  }
   if (message?.type !== MSG_TYPE.STATE_UPDATED) return;
   const payload = message.payload || {};
+  if (payload.refreshRecords) {
+    refreshAll().catch((err) => showToast(`重新整理失敗：${err.message}`));
+    return;
+  }
   const prevStatus = state.job?.status;
   state.job = payload.job || state.job;
   state.summary = payload.summary || state.summary;
@@ -2379,4 +2504,5 @@ chrome.runtime.onMessage.addListener((message) => {
   }, 350);
 });
 
-refreshAll().catch((err) => showToast(`初始化失敗：${err.message}`));
+refreshAll().then(() => showFocusedRecord(new URLSearchParams(location.search).get('focus')))
+  .catch((err) => showToast(`初始化失敗：${err.message}`));

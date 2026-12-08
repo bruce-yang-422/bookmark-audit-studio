@@ -1,6 +1,23 @@
 import { coreTranslations } from './core-translations.js';
 
 const en = {
+  'AI 補標籤': 'Suggest tags with AI',
+  'AI 推薦資料夾': 'Suggest folders with AI',
+  'AI 整理建議': 'AI suggestions',
+  '套用勾選建議': 'Apply selected suggestions',
+  '勾選要補上的標籤建議。': 'Select the tag suggestions to add.',
+  '套用勾選項目後，會依建議建立資料夾或寫入目的地。': 'Applying selected suggestions creates folders or writes bookmarks to the proposed destinations.',
+  '目前位置：{path}': 'Current folder: {path}',
+  '保留原位': 'Keep in current folder',
+  '建立資料夾並移入：{path}': 'Create folder and move to: {path}',
+  '移至現有資料夾：{path}': 'Move to existing folder: {path}',
+  '請先在系統設定選擇 AI 供應商並填入 API Key': 'Choose an AI provider and enter its API key in Settings.',
+  '將 {count} 筆書籤的網域、標題、摘要與現有標籤送給設定中的 AI 供應商。要產生補標籤建議嗎？': 'Send the domains, titles, summaries, and existing tags of {count} bookmarks to your configured AI provider to suggest tags?',
+  '將 {count} 筆書籤的網域、標題、摘要、標籤、目前位置及可選資料夾送給設定中的 AI 供應商。要推薦資料夾嗎？': 'Send the domains, titles, summaries, tags, and current locations of {count} bookmarks, along with available folder paths, to your configured AI provider to suggest folders?',
+  'AI 分析中（{done}/{total}）': 'Analyzing with AI ({done}/{total})',
+  'AI 沒有找到可套用的建議': 'AI found no applicable suggestions.',
+  '已套用 {applied} 筆 AI 建議，未完成 {failed} 筆': 'Applied {applied} AI suggestions. {failed} could not be applied.',
+  'AI 整理失敗：{message}': 'AI organization failed: {message}',
   '工作台建議分類': 'Suggested workspace category',
   '用於工作台篩選與寫回前的分類規劃。': 'Used to filter bookmarks in the workspace and plan folder changes before applying them.',
   '詳細資料': 'Details',

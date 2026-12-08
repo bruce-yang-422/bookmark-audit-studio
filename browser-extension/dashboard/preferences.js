@@ -83,6 +83,13 @@ export function initializePreferences() {
     applyTheme();
   });
   system.addEventListener('change', applyTheme);
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'interfaceTheme') {
+      choice = themes.includes(event.newValue) ? event.newValue : 'auto';
+      applyTheme();
+    }
+    if (event.key === 'interfaceLocale' && event.newValue !== locale) location.reload();
+  });
   applyTheme();
 }
 

@@ -28,8 +28,10 @@ import { planBrowserBookmarkImport } from '../lib/chrome-bookmarks.js';
 import { exportBrowserTree, replacementPlan, replaceBrowserBookmarks } from '../lib/browser-replacement.js';
 import { categoryFolderSegments } from '../lib/category-tree.js';
 import { normalizeRecordUid, planReportMerge } from '../lib/import-identity.js';
+import { findPopupBookmarks, popupBookmarkUrl, popupUrlKey } from '../lib/popup-context.js';
 
 let browserReplacementRunning = false;
+let popupWriteRunning = false;
 import {
   exportConfigToJsonString,
   parseAndValidateConfigJson,
@@ -93,23 +95,23 @@ function createEmptyJobMeta() {
 // ============================================================
 // Toolbar Icon Click -> Open or Focus Full-Screen dashboard.html
 // ============================================================
-async function openOrFocusDashboard() {
+async function openOrFocusDashboard(focusRecordUid) {
   const dashboardUrl = chrome.runtime.getURL(DASHBOARD_PATH);
+  const destination = focusRecordUid ? `${dashboardUrl}?focus=${encodeURIComponent(focusRecordUid)}` : dashboardUrl;
   const existingTabs = await chrome.tabs.query({ url: `${dashboardUrl}*` });
   if (existingTabs && existingTabs.length > 0) {
     const tab = existingTabs[0];
-    await chrome.tabs.update(tab.id, { active: true });
+    await chrome.tabs.update(tab.id, { active: true, ...(focusRecordUid && tab.url !== destination ? { url: destination } : {}) });
+    if (focusRecordUid && tab.url === destination) {
+      chrome.runtime.sendMessage({ type: MSG_TYPE.OPEN_DASHBOARD, focusRecordUid, focusExisting: true }).catch(() => {});
+    }
     if (tab.windowId !== undefined) {
       await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
     }
   } else {
-    await chrome.tabs.create({ url: dashboardUrl });
+    await chrome.tabs.create({ url: destination });
   }
 }
-
-chrome.action.onClicked.addListener(() => {
-  openOrFocusDashboard().catch(() => {});
-});
 
 // ============================================================
 // Initialization & Persistence (IndexedDB + chrome.storage.local)
@@ -244,16 +246,53 @@ function buildSnapshot({ includeRecords = false } = {}) {
   return snap;
 }
 
-function broadcastState(updatedRecord = null) {
+function broadcastState(updatedRecord = null, refreshRecords = false) {
   chrome.runtime
     .sendMessage({
       type: MSG_TYPE.STATE_UPDATED,
       payload: {
         ...buildSnapshot({ includeRecords: false }),
         updatedRecord,
+        refreshRecords,
       },
     })
     .catch(() => {});
+}
+
+function findPopupRecord(url, bookmarkId) {
+  const key = popupUrlKey(url);
+  const rows = getAllRecordsArray();
+  return (bookmarkId && rows.find((row) => row.chrome_bookmark_id === bookmarkId && popupUrlKey(row.original_url) === key))
+    || rows.find((row) => !row.chrome_bookmark_id && popupUrlKey(row.original_url) === key);
+}
+
+async function enqueueRechecks(ids) {
+  const queued = new Set([...jobMeta.queueIds, ...(jobMeta.inFlightIds || [])]);
+  const valid = [...new Set(ids)].filter((id) => recordsMap.has(id) && !queued.has(id));
+  if (!valid.length) return false;
+  const active = jobMeta.status === 'running' || jobMeta.status === 'paused';
+  jobMeta.queueIds.push(...valid);
+  jobMeta.runLabel = '重新檢測';
+  jobMeta.batchTotal = (active ? jobMeta.batchTotal || 0 : 0) + valid.length;
+  if (!active) jobMeta.batchCompleted = 0;
+  jobMeta.status = 'running';
+  jobMeta.finishedAt = null;
+  await schedulePersistMeta(true);
+  broadcastState();
+  runSchedulerLoop();
+  return true;
+}
+
+async function removeWorkspaceRecords(ids) {
+  const idSet = new Set(ids);
+  let deleted = 0;
+  for (const id of idSet) if (recordsMap.delete(id)) deleted++;
+  jobMeta.queueIds = jobMeta.queueIds.filter((id) => !idSet.has(id));
+  jobMeta.inFlightIds = (jobMeta.inFlightIds || []).filter((id) => !idSet.has(id));
+  jobMeta.timeoutRetryIds = jobMeta.timeoutRetryIds.filter((id) => !idSet.has(id));
+  jobMeta.wafQueueItems = jobMeta.wafQueueItems.filter((item) => !idSet.has(item.id));
+  await Promise.all([idbDeleteBookmarks([...idSet]), schedulePersistMeta(true)]);
+  return deleted;
 }
 
 // ============================================================
@@ -909,9 +948,20 @@ async function runSchedulerLoop() {
 // Message Router (Dashboard <-> Background Service Worker)
 // ============================================================
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (!message || message.target === 'offscreen') return false;
+  if (!message || message.target === 'offscreen' || message.focusExisting) return false;
 
+  const popupWrite = [MSG_TYPE.SAVE_POPUP_BOOKMARK, MSG_TYPE.REMOVE_POPUP_BOOKMARK].includes(message.type);
+  if (popupWrite && popupWriteRunning) {
+    sendResponse({ ok: false, error: '正在儲存書籤，請稍後再試' });
+    return false;
+  }
+  if (popupWrite) popupWriteRunning = true;
   (async () => {
+    if (message.type === MSG_TYPE.OPEN_DASHBOARD) {
+      await openOrFocusDashboard(message.payload?.focusRecordUid);
+      sendResponse({ ok: true });
+      return;
+    }
     await ensureInitialized();
     if (browserReplacementRunning && message.type !== MSG_TYPE.GET_DASHBOARD_STATE &&
         message.type !== MSG_TYPE.GET_CHROME_FOLDERS && message.type !== MSG_TYPE.EXPORT_DATA) {
@@ -920,6 +970,98 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     }
 
     switch (message.type) {
+      case MSG_TYPE.GET_POPUP_CONTEXT: {
+        const { url, title = '', chromeBookmarkId } = message.payload || {};
+        if (!popupBookmarkUrl(url)) throw new Error('此頁面無法加入書籤');
+        const [tree, { popupLastFolderId }] = await Promise.all([
+          chrome.bookmarks.getTree(), chrome.storage.local.get('popupLastFolderId'),
+        ]);
+        const chromeBookmarks = findPopupBookmarks(tree, url);
+        const rows = getAllRecordsArray();
+        const linkedIds = new Set(rows.map(({ chrome_bookmark_id }) => chrome_bookmark_id));
+        const selected = chromeBookmarks.find(({ id }) => id === chromeBookmarkId)
+          || chromeBookmarks.find(({ id }) => linkedIds.has(id))
+          || chromeBookmarks[0];
+        const workspaceRecord = findPopupRecord(url, selected?.id) || null;
+        const input = { original_url: url, bookmark_title: title };
+        const categories = [...new Set([...classificationRules.map(({ name }) => name), ...rows.map(({ category }) => category)].filter(Boolean))];
+        const tags = new Map();
+        for (const row of rows) for (const tag of row.tags || []) tags.set(tag, (tags.get(tag) || 0) + 1);
+        const allTags = [...tags].sort((a, b) => b[1] - a[1]).slice(0, 100).map(([tag]) => tag);
+        sendResponse({ ok: true, data: {
+          isBookmarked: Boolean(selected), chromeBookmarks, selectedId: selected?.id || '',
+          workspaceRecord, folders: extractChromeFolders(tree), categories, allTags,
+          checking: Boolean(workspaceRecord && [...jobMeta.queueIds, ...(jobMeta.inFlightIds || []), ...jobMeta.timeoutRetryIds]
+            .includes(workspaceRecord.id) && jobMeta.status === 'running'),
+          suggestedCategory: classifyBookmark(input, classificationRules), suggestedTags: suggestBookmarkTags(input),
+          lastFolderId: popupLastFolderId,
+        } });
+        return;
+      }
+
+      case MSG_TYPE.SAVE_POPUP_BOOKMARK: {
+        const { chromeBookmarkId, title, url, targetFolderId, category, tags, notes, runCheckAfterSave } = message.payload || {};
+        const href = popupBookmarkUrl(url);
+        if (!href || !title?.trim() || !targetFolderId) throw new Error('請輸入書籤標題並選擇資料夾');
+        const tree = await chrome.bookmarks.getTree();
+        const target = extractChromeFolders(tree).find(({ id }) => id === targetFolderId);
+        if (!target) throw new Error('找不到指定的資料夾');
+        const matches = findPopupBookmarks(tree, href);
+        const stored = chromeBookmarkId ? matches.find(({ id }) => id === chromeBookmarkId) : null;
+        if (chromeBookmarkId && !stored) throw new Error('書籤已變更，請重新開啟快取視窗');
+        if (!stored && matches.length) throw new Error('此頁面已加入書籤，請重新開啟快取視窗');
+        const existing = findPopupRecord(href, stored?.id);
+        let bookmark = stored;
+        let record;
+        try {
+          if (stored) {
+            if (stored.title !== title.trim()) await chrome.bookmarks.update(stored.id, { title: title.trim() });
+            if (stored.parentId !== target.id) await chrome.bookmarks.move(stored.id, { parentId: target.id });
+          } else {
+            bookmark = await chrome.bookmarks.create({ parentId: target.id, title: title.trim(), url: href });
+          }
+          record = {
+            ...(existing || createInitialRecord({ id: `bm_${crypto.randomUUID()}`, original_url: bookmark.url })),
+            source: 'chrome_bookmarks', chrome_bookmark_id: bookmark.id, folder_path: target.path,
+            bookmark_title: title.trim(),
+            category: category === undefined ? existing?.category || '未分類' : String(category || '').trim() || '未分類',
+            category_locked: category === undefined ? existing?.category_locked || false : true,
+            tags: [...new Set((Array.isArray(tags) ? tags : []).filter((tag) => typeof tag === 'string').flatMap((tag) => tag.split(/[,，]/)).map((tag) => tag.trim()).filter(Boolean))],
+            notes: String(notes || ''),
+          };
+          await idbPutBookmark(record);
+          recordsMap.set(record.id, record);
+        } catch (error) {
+          if (stored) {
+            await chrome.bookmarks.update(stored.id, { title: stored.title }).catch(() => {});
+            if (stored.parentId !== target.id) await chrome.bookmarks.move(stored.id, { parentId: stored.parentId, index: stored.index }).catch(() => {});
+          } else if (bookmark) {
+            await chrome.bookmarks.remove(bookmark.id).catch(() => {});
+          }
+          throw error;
+        }
+        await chrome.storage.local.set({ popupLastFolderId: target.id }).catch(() => {});
+        const checking = Boolean(runCheckAfterSave && await enqueueRechecks([record.id]).catch(() => false));
+        broadcastState(recordsMap.get(record.id), true);
+        sendResponse({ ok: true, data: { record: recordsMap.get(record.id), bookmarkId: bookmark.id, checking } });
+        return;
+      }
+
+      case MSG_TYPE.REMOVE_POPUP_BOOKMARK: {
+        const { url, chromeBookmarkId, removeBrowser } = message.payload || {};
+        if (!popupBookmarkUrl(url)) throw new Error('找不到要移除的書籤');
+        const record = findPopupRecord(url, chromeBookmarkId);
+        if (removeBrowser) {
+          const [bookmark] = await chrome.bookmarks.get(chromeBookmarkId);
+          if (!bookmark?.url || popupUrlKey(bookmark.url) !== popupUrlKey(url)) throw new Error('瀏覽器書籤已變更');
+          await chrome.bookmarks.remove(bookmark.id);
+        }
+        if (record) await removeWorkspaceRecords([record.id]);
+        broadcastState(null, true);
+        sendResponse({ ok: true });
+        return;
+      }
+
       case MSG_TYPE.GET_DASHBOARD_STATE: {
         sendResponse({ ok: true, data: buildSnapshot({ includeRecords: true }) });
         return;
@@ -1221,16 +1363,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
       case MSG_TYPE.DELETE_RECORDS: {
         const { ids = [] } = message.payload || {};
-        const idSet = new Set(ids);
-        let deleted = 0;
-        for (const id of idSet) {
-          if (recordsMap.delete(id)) deleted++;
-        }
-        jobMeta.queueIds = jobMeta.queueIds.filter((id) => !idSet.has(id));
-        jobMeta.inFlightIds = (jobMeta.inFlightIds || []).filter((id) => !idSet.has(id));
-        jobMeta.timeoutRetryIds = jobMeta.timeoutRetryIds.filter((id) => !idSet.has(id));
-        jobMeta.wafQueueItems = jobMeta.wafQueueItems.filter((x) => !idSet.has(x.id));
-        await Promise.all([idbDeleteBookmarks([...idSet]), schedulePersistMeta(true)]);
+        const deleted = await removeWorkspaceRecords(ids);
         broadcastState();
         sendResponse({ ok: true, data: { deleted, ...buildSnapshot({ includeRecords: true }) } });
         return;
@@ -1274,28 +1407,31 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
 
       case MSG_TYPE.RECHECK_RECORDS: {
-        const { ids = [] } = message.payload || {};
-        const existingQueued = new Set(jobMeta.queueIds);
-        const validIds = ids.filter((id) => recordsMap.has(id) && !existingQueued.has(id));
-        if (validIds.length === 0) {
+        const { ids = [], popupBookmark } = message.payload || {};
+        let record;
+        if (popupBookmark) {
+          const tree = await chrome.bookmarks.getTree();
+          const bookmark = findPopupBookmarks(tree, popupBookmark.url).find(({ id }) => id === popupBookmark.id);
+          if (!bookmark) throw new Error('瀏覽器書籤已變更，請重新開啟快取視窗');
+          record = findPopupRecord(bookmark.url, bookmark.id);
+          if (!record || !record.chrome_bookmark_id) {
+            const folderPath = buildFolderPathMap(extractChromeFolders(tree)).get(bookmark.parentId);
+            record = {
+              ...(record || createInitialRecord({
+                id: `bm_${crypto.randomUUID()}`, original_url: bookmark.url, bookmark_title: bookmark.title, folder_path: folderPath,
+              })),
+              source: 'chrome_bookmarks', chrome_bookmark_id: bookmark.id, folder_path: folderPath || '未分類',
+            };
+            await idbPutBookmark(record);
+            recordsMap.set(record.id, record);
+            broadcastState(record, true);
+          }
+        }
+        if (!await enqueueRechecks(record ? [record.id] : ids)) {
           sendResponse({ ok: false, error: '沒有選取任何要重新檢測的新項目' });
           return;
         }
-        const alreadyActive = jobMeta.status === 'running' || jobMeta.status === 'paused';
-        jobMeta.queueIds.push(...validIds);
-        jobMeta.runLabel = '重新檢測';
-        if (alreadyActive) {
-          jobMeta.batchTotal = (jobMeta.batchTotal || 0) + validIds.length;
-        } else {
-          jobMeta.batchTotal = validIds.length;
-          jobMeta.batchCompleted = 0;
-        }
-        jobMeta.status = 'running';
-        jobMeta.finishedAt = null;
-        await schedulePersistMeta(true);
-        broadcastState();
-        runSchedulerLoop();
-        sendResponse({ ok: true, data: buildSnapshot({ includeRecords: false }) });
+        sendResponse({ ok: true, data: { ...buildSnapshot({ includeRecords: false }), record } });
         return;
       }
 
@@ -1325,7 +1461,46 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
 
       case MSG_TYPE.RUN_AI_CLASSIFY: {
-        const { batchLimit = 20 } = message.payload || {};
+        const { batchLimit = 20, ids, organizeMode } = message.payload || {};
+        if (organizeMode === 'tags' || organizeMode === 'folders') {
+          const targets = [...new Set(Array.isArray(ids) ? ids : [])].slice(0, 12)
+            .map((id) => recordsMap.get(id)).filter(Boolean);
+          const choices = organizeMode === 'folders'
+            ? extractChromeFolders(await chrome.bookmarks.getTree()).map(({ id, path }) => ({ id, path })) : [];
+          const foldersById = new Map(choices.map((folder) => [folder.id, folder]));
+          const results = await classifyBatchWithAI(targets, {
+            provider: settings.aiProvider, apiKey: settings.aiApiKey, model: settings.aiModel,
+            organizeMode, folders: choices,
+          });
+          const byId = new Map(results.filter((item) => item && typeof item.id === 'string').map((item) => [item.id, item]));
+          const suggestions = targets.flatMap((record) => {
+            const item = byId.get(record.id);
+            if (!item) return [];
+            const title = record.bookmark_title || record.original_url;
+            if (organizeMode === 'folders') {
+              const currentPath = record.folder_path || '';
+              const reason = typeof item.reason === 'string' ? item.reason.trim().slice(0, 150) : '';
+              const suggestion = { id: record.id, title, currentPath, reason };
+              if (item.action === 'keep') return [{ ...suggestion, keep: true }];
+              if (item.action === 'create') {
+                const parent = foldersById.get(item.parentId);
+                const name = typeof item.name === 'string' ? item.name.trim() : '';
+                return parent && name && name.length <= 80 && !/[\/\r\n\t]/.test(name)
+                  ? [{ ...suggestion, folder: { id: parent.id, path: `${parent.path} / ${name}`, newTitle: name } }] : [];
+              }
+              if (item.action !== 'move') return [];
+              const folder = foldersById.get(item.folderId);
+              if (!folder) return [];
+              return folder.path === currentPath ? [{ ...suggestion, keep: true }] : [{ ...suggestion, folder }];
+            }
+            const tags = [...new Set((Array.isArray(item.tags) ? item.tags : [])
+              .filter((tag) => typeof tag === 'string').map((tag) => tag.trim())
+              .filter((tag) => tag && tag.length <= 80 && !/[,，]/.test(tag) && !record.tags?.includes(tag)))].slice(0, 3);
+            return tags.length ? [{ id: record.id, title, tags }] : [];
+          });
+          sendResponse({ ok: true, data: { suggestions } });
+          return;
+        }
         const targets = getAllRecordsArray()
           .filter((r) => r.is_valid === true && (!r.category || r.category === '未分類'))
           .slice(0, batchLimit);
@@ -1798,7 +1973,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
 
       case MSG_TYPE.MOVE_RECORDS_TO_FOLDER: {
-        const { ids = [], targetFolderId } = message.payload || {};
+        const { ids = [], targetFolderId, newFolderTitle } = message.payload || {};
         if (!targetFolderId || ids.length === 0) {
           sendResponse({ ok: false, error: '請選取書籤並指定目標資料夾' });
           return;
@@ -1807,10 +1982,21 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         const tree = await chrome.bookmarks.getTree();
         const folders = extractChromeFolders(tree);
         const pathMap = buildFolderPathMap(folders);
-        const targetPath = pathMap.get(String(targetFolderId));
+        let targetId = String(targetFolderId);
+        let targetPath = pathMap.get(targetId);
         if (!targetPath) {
           sendResponse({ ok: false, error: '找不到指定的目標瀏覽器資料夾' });
           return;
+        }
+        if (newFolderTitle !== undefined) {
+          const title = typeof newFolderTitle === 'string' ? newFolderTitle.trim() : '';
+          if (!title || title.length > 80 || /[\/\r\n\t]/.test(title)) throw new Error('新的資料夾名稱無效');
+          if (!ids.some((id) => recordsMap.has(id))) throw new Error('找不到要移動的書籤');
+          const children = await chrome.bookmarks.getChildren(targetId);
+          const existing = children.find((node) => !node.url && node.title.trim() === title);
+          const destination = existing || await chrome.bookmarks.create({ parentId: targetId, title });
+          targetId = String(destination.id);
+          targetPath += ` / ${title}`;
         }
 
         let movedCount = 0;
@@ -1825,12 +2011,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
           if (chromeId) {
             try {
-              await chrome.bookmarks.move(String(chromeId), { parentId: String(targetFolderId) });
+              await chrome.bookmarks.move(String(chromeId), { parentId: targetId });
               movedCount++;
             } catch {
               // Recreate if it was removed externally
               const node = await chrome.bookmarks.create({
-                parentId: String(targetFolderId),
+                parentId: targetId,
                 title: rec.bookmark_title || bookmarkUrl,
                 url: bookmarkUrl,
               });
@@ -1839,7 +2025,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             }
           } else {
             const node = await chrome.bookmarks.create({
-              parentId: String(targetFolderId),
+              parentId: targetId,
               title: rec.bookmark_title || bookmarkUrl,
               url: bookmarkUrl,
             });
@@ -2119,6 +2305,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     }
   })().catch((err) => {
     sendResponse({ ok: false, error: err?.message || String(err) });
+  }).finally(() => {
+    if (popupWrite) popupWriteRunning = false;
   });
 
   return true;
