@@ -217,18 +217,6 @@ button {
   box-shadow: var(--shadow-sm);
 }
 
-.brand-ver {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--primary-soft);
-  color: var(--primary);
-  border: 1px solid rgba(79, 107, 246, 0.22);
-  flex-shrink: 0;
-}
-
 .nav-links {
   display: flex;
   align-items: center;
@@ -1697,19 +1685,19 @@ code.inline-code {
 /* Visual Storytelling & Illustrated Figures */
 .visual-story {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   gap: 28px;
   align-items: center;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  padding: 22px 26px;
+  padding: 20px 24px;
   margin-bottom: 34px;
   box-shadow: var(--shadow-sm);
 }
 
 .visual-story.reverse {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
 }
 
 .visual-figure {

@@ -261,7 +261,7 @@
       : (normalized === 'ja' || normalized === 'es' ? `.${normalized}` : '.en');
     document.querySelectorAll('img[data-visual-id]').forEach((img) => {
       const id = img.getAttribute('data-visual-id');
-      img.src = `./site/images/${id}${svgSuffix}.svg`;
+      img.setAttribute('src', `./site/images/${id}${svgSuffix}.svg?v=20261208-2`);
     });
 
     const scanBanner = document.getElementById('scanBanner');

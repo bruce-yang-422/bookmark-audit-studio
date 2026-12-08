@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Version-1.0.0-4F46E5?style=flat-square" alt="Version 1.0.0" />
   <img src="https://img.shields.io/badge/Manifest-V3-2563EB?style=flat-square" alt="Manifest V3" />
   <img src="https://img.shields.io/badge/Browser-Chrome%20%7C%20Edge-0EA5E9?style=flat-square" alt="Chrome | Edge" />
   <img src="https://img.shields.io/badge/Storage-IndexedDB%20%7C%20100%25%20Local-10B981?style=flat-square" alt="IndexedDB 100% Local" />
@@ -24,6 +25,7 @@
 
 本擴充套件以 **全螢幕管理後台（`dashboard.html`）＋ 本地 IndexedDB 資料庫 ＋ Background Service Worker** 三層架構運作：
 
+- **工具列快速收藏**：在當前分頁選擇瀏覽器資料夾、依內容補標籤、加備註，並可在儲存後檢測網址。緊湊視窗與工作台共用語言和主題。
 - **全螢幕獨立後台（Dashboard / Workspace）**：
   - 從工具列的快速收藏視窗選「開啟工作台」，或從擴充功能選項頁進入全螢幕工作台。
   - **頂部 KPI 儀表板與全域進度橫幅**：即時呈現總書籤數、有效網址數與存活率、失效／異常數、已分類／未分類比例，以及即時批次／重測進度條。
@@ -67,7 +69,7 @@
 1. 開啟瀏覽器前往 `chrome://extensions/`（Edge 為 `edge://extensions/`）。
 2. 開啟右上角 **「開發人員模式」**。
 3. 點擊 **「載入未封裝項目」**，選擇 `browser-extension/dist` 資料夾。
-4. 點擊擴充功能圖示，開啟當前分頁的快速收藏視窗。可選擇瀏覽器資料夾、編輯標籤與備註，或重測已收藏的連結。點「開啟工作台」可進入完整介面，若已有對應記錄會開啟詳情。
+4. 點擊擴充功能圖示，開啟當前分頁的快速收藏視窗。可選擇瀏覽器資料夾、編輯標籤與備註，或重測已收藏的連結。點「開啟工作台」可進入完整介面，若已有對應記錄會開啟詳情。點語言選單旁的主題圖示可依序切換淺色、深色與跟隨系統。
 5. 要在工作台搜尋或檢測，點「讀取瀏覽器書籤」或「匯入 HTML」。到「全部書籤」點「詳細資料」可查看 HTTP 狀態、轉址與摘要。「分類資料夾」以卡片樹呈現實際資料夾層級，移動可以累積後一次儲存。標籤可手動編輯，或在「標籤管理」依網站內容補上。
 
 首頁保留統計及 HTML 整理流程，可下載原生書籤 HTML，複製提示詞並在瀏覽器書籤管理員匯入整理結果。詳見 [功能清單](docs/功能清單.md)、[操作說明書](docs/操作說明書.md)和[開發技術說明](docs/開發技術說明.md)。

@@ -18,6 +18,8 @@ bookmarks_2026_12_8.html
 browser-extension/tests/output/
 /browser-extension/releases/*
 !/browser-extension/releases/.gitkeep
+/browser-extension/release/*
+!/browser-extension/release/.gitkeep
 
 # Dependencies & logs
 node_modules/

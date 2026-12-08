@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Version-1.0.0-4F46E5?style=flat-square" alt="Version 1.0.0" />
   <img src="https://img.shields.io/badge/Manifest-V3-2563EB?style=flat-square" alt="Manifest V3" />
   <img src="https://img.shields.io/badge/Browser-Chrome%20%7C%20Edge-0EA5E9?style=flat-square" alt="Chrome | Edge" />
   <img src="https://img.shields.io/badge/Storage-IndexedDB%20%7C%20100%25%20Local-10B981?style=flat-square" alt="IndexedDB 100% Local" />
@@ -24,7 +25,8 @@
 
 Built around a **Full-Screen Dashboard (`dashboard.html`) + Local IndexedDB + Background Service Worker** architecture:
 
-- **Popup-Free Full-Screen Workspace (Dashboard)**:
+- **Toolbar quick save**: Save the active tab to a browser folder, fill in tags from site content, add notes, and optionally check the link after saving. The compact popup shares language and theme settings with the workspace.
+- **Full-screen workspace (Dashboard)**:
   - Use **Open workspace** in the quick bookmark popup, or open Extension Options to reach the full workspace.
   - **Top KPI Cards**: Real-time totals for bookmarks, valid URLs & survival rate, dead/anomalous links, and classified vs. unclassified ratio.
   - **Sidebar navigation and folder shortcuts**: Home, All bookmarks, Link checks, Tags, Folders and sync, Needs attention, To organize, and Settings.
@@ -68,10 +70,10 @@ Built around a **Full-Screen Dashboard (`dashboard.html`) + Local IndexedDB + Ba
 1. Open `chrome://extensions/` in Chrome (or `edge://extensions/` in Edge).
 2. Turn on **Developer mode** in the top-right corner.
 3. Click **Load unpacked** and select the `browser-extension/dist` directory.
-4. Click the extension icon to open the quick bookmark popup for the active tab. Choose a browser folder, edit tags and notes, or recheck a saved link. Select **Open workspace** to continue in the full workspace, with details opened when a matching record exists.
+4. Click the extension icon to open the quick bookmark popup for the active tab. Choose a browser folder, edit tags and notes, or recheck a saved link. Select **Open workspace** to continue in the full workspace, with details opened when a matching record exists. Click the theme icon next to the language selector to cycle through Light, Dark, and System.
 5. To search or check bookmarks in the workspace, use **Read browser bookmarks** or **Import HTML**. Open **Details** on a bookmark to see its HTTP status, redirects, and summary. The folder page displays the browser hierarchy as nested cards and lets you stage several moves before saving. The Tags page can fill in tags using site content.
 
-The workspace home also provides statistics and an HTML organization workflow. Download browser-native HTML, copy the AI prompt, and import the organized file through your browser's bookmark manager. See the [feature list](docs/功能清單.md), [user guide](docs/操作說明書.md), and [developer guide](docs/開發技術說明.md).
+The workspace home also provides statistics and an HTML organization workflow. Download browser-native bookmark HTML and copy the AI prompt. Check the organized file, keep the original as a backup, and use your browser’s bookmark manager to replace the bookmarks you want to reorganize. The filename can vary as long as the file uses the browser’s bookmark HTML format. See the [feature list](docs/功能清單.md), [user guide](docs/操作說明書.md), and [developer guide](docs/開發技術說明.md).
 
 ### 2. Organize selected bookmarks with AI
 
