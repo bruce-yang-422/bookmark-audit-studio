@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 import { normalizeTags, organizeGroups, reviewCounts, selectionOutsideResults } from '../dashboard/query.js';
-import { planBrowserBookmarkImport, reconcileBrowserBookmarks } from '../lib/chrome-bookmarks.js';
+import { planBookmarkPlacements, planBrowserBookmarkImport, reconcileBrowserBookmarks } from '../lib/chrome-bookmarks.js';
 import { suggestBookmarkTags } from '../lib/classifier.js';
 import { replaceBrowserBookmarks } from '../lib/browser-replacement.js';
 import { categoryFolderSegments, categoryPath, moveCategory, reconcileCategoryTree } from '../lib/category-tree.js';
@@ -99,6 +99,17 @@ assert.deepEqual(synced, {
 const second = { ...current, id: 'second', chrome_bookmark_id: '45' };
 assert.deepEqual(reconcileBrowserBookmarks(synced.records, [current, second]).records
   .map(({ id }) => id), ['report', 'edited', 'second']);
+
+const placements = planBookmarkPlacements([
+  { folder_path: '書籤列 / 04_AI 工具 / 03_圖像' },
+  { folder_path: '書籤列 / 02_公司營運' },
+  { folder_path: '書籤列' },
+  { folder_path: '書籤列 / 04_AI 工具 / 01_聊天' },
+  { folder_path: '未分類' },
+], 'folder');
+assert.deepEqual(placements.map(({ segments }) => segments), [
+  [], ['02_公司營運'], ['04_AI 工具', '01_聊天'], ['04_AI 工具', '03_圖像'], ['未分類'],
+]);
 
 assert.deepEqual(normalizeTags([' Web,工具，Web ', '工具', '']), ['Web', '工具']);
 const fixtures = [

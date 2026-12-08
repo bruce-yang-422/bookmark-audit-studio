@@ -150,6 +150,12 @@
         <section id="view-home" class="view active">
           <section class="panel home-workflow" aria-labelledby="homeWorkflowTitle">
             <h2 id="homeWorkflowTitle">用 AI 整理書籤</h2>
+            <div class="home-workflow-note">
+              <strong class="home-workflow-outcome">直接更新瀏覽器書籤</strong>
+              <p>使用 HTML。整理完成後，在瀏覽器書籤管理員處理舊書籤與匯入。</p>
+              <p class="home-workflow-tradeoff"><strong>優點</strong><span>步驟較少，適合只整理瀏覽器資料夾。</span></p>
+              <p class="home-workflow-tradeoff is-limitation"><strong>限制</strong><span>需要自行處理舊書籤，直接匯入可能產生重複項目。</span></p>
+            </div>
             <ol>
               <li>
                 <h3>匯出瀏覽器書籤</h3>
@@ -158,18 +164,30 @@
               </li>
               <li>
                 <h3>把 HTML 交給 AI</h3>
-                <p>將檔案和提示詞交給 ChatGPT、Claude、Gemini，也可用 VS Code 的 Codex 或 Antigravity 等工具開啟檔案。</p>
-                <button id="homeCopyPrompt" type="button" class="btn btn-outline">複製分類提示詞</button>
-                <details>
+                <p class="home-tool-option"><strong>ChatGPT、Claude、Gemini</strong><span>上傳檔案和提示詞即可開始，適合書籤較少時。檔案太大可能受上傳或輸出長度限制。</span></p>
+                <p class="home-tool-option"><strong>VS Code 搭配 Codex、Claude Code 或 Antigravity</strong><span>建議用於大量書籤或大型 HTML。可直接編輯副本、分批整理並檢查差異，但需要先開啟檔案並審閱修改。</span></p>
+                <details class="home-prompt">
                   <summary>查看提示詞</summary>
-                  <p id="homeAiPrompt">請將附件中的書籤依用途整理成資料夾與子資料夾。保留每一筆書籤的原始標題與完整網址，只調整資料夾和排序。輸出完整的 Netscape Bookmark File HTML，保留 DL、DT、H3 與 A HREF 結構，讓我能匯入瀏覽器。</p>
+                  <div class="home-prompt-block">
+                    <div class="home-prompt-toolbar">
+                      <button id="homeCopyPrompt" type="button" class="btn btn-outline btn-sm">複製分類提示詞</button>
+                    </div>
+                    <pre><code id="homeAiPrompt"><span>任務：將附件中的書籤依用途整理成資料夾與子資料夾。</span>
+
+<span>整理規則</span>
+<span>- 保留每筆書籤的原始標題、完整網址及 DATA-BOOKMARK-ID。</span>
+<span>- 保留書籤列根目錄，以及直接放在書籤列的捷徑。</span>
+<span>- 只調整資料夾與排序，保留每一筆書籤。</span>
+
+<span>輸出：提供一份完整、可匯入瀏覽器的 Netscape Bookmark HTML，保留 DL、DT、H3 與 A HREF 結構。</span></code></pre>
+                  </div>
                 </details>
               </li>
               <li>
                 <h3>下載並確認分類結果</h3>
                 <p>下載 AI 整理好的 HTML 檔，確認書籤與資料夾分類符合預期。</p>
               </li>
-              <li>
+              <li class="home-workflow-caution">
                 <h3>手動刪除瀏覽器的舊書籤</h3>
                 <p>確認原始備份和整理後的檔案都已保存，再到瀏覽器書籤管理員刪除要替換的書籤。</p>
               </li>
@@ -177,6 +195,33 @@
                 <h3>匯入整理後的 HTML</h3>
                 <p>在書籤管理員選單選擇「匯入書籤」或「匯入我的最愛」，選取整理後的 HTML 檔。</p>
                 <button id="homeOpenBookmarkManager" type="button" class="btn btn-outline">開啟瀏覽器書籤管理員</button>
+              </li>
+            </ol>
+          </section>
+          <section class="panel home-workflow" aria-labelledby="homeWritebackTitle">
+            <h2 id="homeWritebackTitle">使用工作台匯入與寫回</h2>
+            <div class="home-workflow-note">
+              <strong class="home-workflow-outcome">先匯入工作台，再預覽寫回</strong>
+              <p>支援 HTML、CSV 與 JSON。匯入先更新工作台，預覽並套用後才會更動瀏覽器書籤。</p>
+              <p class="home-workflow-tradeoff"><strong>優點</strong><span>可先核對工作台資料，選擇目的地與寫入方式，適合還原備份或有控制地重組。</span></p>
+              <p class="home-workflow-tradeoff"><strong>AI 整理</strong><span>匯出 CSV／JSON 可附上已有的標籤與網頁摘要，讓 AI 更容易判斷書籤用途，提出更貼近內容的分類建議。</span></p>
+              <p class="home-workflow-tradeoff is-limitation"><strong>限制</strong><span>多一道匯入與確認步驟。若選擇全量替換，需先備份現有瀏覽器書籤。</span></p>
+            </div>
+            <ol>
+              <li>
+                <h3>從工作台匯出 JSON／CSV（必要）</h3>
+                <p>交給 AI 整理前，請使用本程式匯出 JSON 或 CSV，讓 AI 取得工作台已有的標籤與摘要。編輯時請保留 record_uid 和原始網址。</p>
+                <button id="homeGoExport" type="button" class="btn btn-primary">前往匯出報表</button>
+              </li>
+              <li>
+                <h3>匯入檔案並核對資料</h3>
+                <p>在「檢測任務中心」匯入整理後的檔案或工作台備份。</p>
+                <button id="homeGoImport" type="button" class="btn btn-outline">前往匯入</button>
+              </li>
+              <li>
+                <h3>選擇目的地並預覽寫回</h3>
+                <p>到「分類資料夾 → 將後台結果寫回／重組瀏覽器書籤」，確認目的地和寫入方式後套用。</p>
+                <button id="homeGoWriteback" type="button" class="btn btn-outline">前往寫回瀏覽器</button>
               </li>
             </ol>
           </section>
@@ -195,6 +240,7 @@
             <div class="bulk-controls">
               <button id="importStartScan" type="button" class="btn btn-primary">開始檢測未檢測書籤</button>
               <button id="importBrowse" type="button" class="btn btn-outline">查看書籤</button>
+              <button id="importGoWriteback" type="button" class="btn btn-outline hidden">前往寫回瀏覽器</button>
             </div>
           </section>
           <div id="reviewGroups" class="bulk-controls hidden" aria-label="待處理群組"></div>
@@ -487,7 +533,7 @@
             <!-- Right: One-Click Reorganize / Write Back to Browser -->
             <div class="panel">
               <div class="panel-head">
-                <h2><svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#arrow"></use></svg> 將後台結果寫回／重組瀏覽器書籤</h2>
+                <h2 id="browserWritebackTitle" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#arrow"></use></svg> 將後台結果寫回／重組瀏覽器書籤</h2>
               </div>
               <p class="muted" style="margin-top:0;line-height:1.6">
                 可將本機整理完成、或從別台電腦匯入 JSON 調整後的書籤與分類結構，一鍵建立資料夾並寫回這台電腦的 Chrome / Edge 書籤。
@@ -501,7 +547,7 @@
                   </label>
                   <label class="form-field">
                     <span>新建母資料夾名稱（留空則直接建在目標下）</span>
-                    <input id="syncNewRootName" type="text" class="input" value="整理後書籤" placeholder="留空表示不包外層資料夾" />
+                    <input id="syncNewRootName" type="text" class="input" placeholder="留空表示不包外層資料夾" />
                   </label>
                 </div>
 

@@ -1,5 +1,4 @@
-import { ensureChromeFolderPath, splitFolderSegments } from './chrome-bookmarks.js';
-import { categoryFolderSegments } from './category-tree.js';
+import { ensureChromeFolderPath, planBookmarkPlacements } from './chrome-bookmarks.js';
 import { createBookmarkExportIdAllocator } from './import-identity.js';
 
 const protectedNode = (node) => Boolean(node.unmodifiable) || node.folderType === 'managed'
@@ -40,18 +39,15 @@ export function exportBrowserTree(tree, records = []) {
   return `<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n${render(tree[0]?.children || [], 1)}\n</DL><p>\n`;
 }
 
-export async function replaceBrowserBookmarks(api, beforeTree, records, { targetId, title, groupBy, categoryPaths }) {
+export async function replaceBrowserBookmarks(api, beforeTree, records, { targetId, title = '', groupBy, categoryPaths }) {
   const { removable } = replacementPlan(beforeTree, targetId);
-  const staged = await api.create({ parentId: targetId, title });
+  const staged = await api.create({ parentId: targetId, title: title || '整理後書籤（暫存）' });
   const links = [];
   const failures = [];
   const paths = new Map();
   let createdFolders = 1;
   try {
-    for (const record of records) {
-      const segments = groupBy === 'folder'
-        ? splitFolderSegments(record.folder_path)
-        : categoryFolderSegments(record.category, categoryPaths);
+    for (const { record, segments } of planBookmarkPlacements(records, groupBy, categoryPaths)) {
       const key = JSON.stringify(segments);
       if (!paths.has(key)) {
         const folder = await ensureChromeFolderPath(api, staged.id, segments);
@@ -84,6 +80,16 @@ export async function replaceBrowserBookmarks(api, beforeTree, records, { target
     };
     if (JSON.stringify(identity(oldOnly)) !== JSON.stringify(identity(beforeTree[0]))) {
       throw new Error('建立新版期間，原有書籤已被其他操作改動');
+    }
+    if (!title) {
+      const directBookmarks = new Map(links.map((link) => [link.node.id, link]));
+      for (const child of currentStage.children || []) {
+        const moved = await api.move(child.id, { parentId: targetId });
+        const link = directBookmarks.get(child.id);
+        if (link) link.node = moved;
+      }
+      await api.remove(staged.id);
+      createdFolders--;
     }
   } catch (error) {
     failures.push({ title, reason: `${error.message}。舊書籤仍保留，請檢查尚未完成的新版資料夾` });

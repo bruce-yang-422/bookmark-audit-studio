@@ -1756,7 +1756,7 @@ $('btnRunSyncToChrome').addEventListener('click', async () => {
     };
     const plan = await sendBg(MSG_TYPE.SYNC_TO_CHROME_BOOKMARKS, { ...options, previewOnly: true });
     if (actionMode === 'replace_all') {
-      const path = `${plan.path} / ${newRootFolderName || '整理後書籤'}`;
+      const path = newRootFolderName ? `${plan.path} / ${newRootFolderName}` : plan.path;
       if (!await confirmBrowserReplacement(plan, path)) return;
       btn.textContent = '正在建立新版並替換舊書籤…';
       const data = await sendBg(MSG_TYPE.SYNC_TO_CHROME_BOOKMARKS, {
@@ -1951,15 +1951,17 @@ function beginImport(mode) {
   $('importResult').classList.remove('hidden');
   $('importStartScan').disabled = true;
   $('importBrowse').disabled = true;
+  $('importGoWriteback').classList.add('hidden');
   return true;
 }
 
-function finishImport(message, success) {
+function finishImport(message, success, canWriteBack = false) {
   importBusy = false;
   switchView('all');
   $('importResultText').textContent = message;
   $('importStartScan').disabled = !success || !state.records.some((record) => record.check_result === CHECK_RESULT.UNCHECKED);
   $('importBrowse').disabled = false;
+  $('importGoWriteback').classList.toggle('hidden', !canWriteBack);
 }
 
 $('quickStartButton').addEventListener('click', () => switchView('home'));
@@ -1984,9 +1986,18 @@ $('homeCopyPrompt').addEventListener('click', async () => {
     showToast(t('已複製分類提示詞'));
   } catch {
     prompt.closest('details').open = true;
+    const range = document.createRange();
+    range.selectNodeContents(prompt);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
     showToast(t('請選取並複製提示詞'));
   }
 });
+function openBrowserWriteback() {
+  switchView('folders');
+  $('browserWritebackTitle').focus();
+}
 $('homeOpenBookmarkManager').addEventListener('click', async () => {
   const url = /\bEdg\//.test(navigator.userAgent) ? 'edge://favorites/' : 'chrome://bookmarks/';
   try {
@@ -1995,6 +2006,10 @@ $('homeOpenBookmarkManager').addEventListener('click', async () => {
     showToast(t('請從瀏覽器選單開啟書籤管理員'));
   }
 });
+$('homeGoImport').addEventListener('click', () => switchView('tasks'));
+$('homeGoExport').addEventListener('click', () => openExportModal());
+$('homeGoWriteback').addEventListener('click', openBrowserWriteback);
+$('importGoWriteback').addEventListener('click', openBrowserWriteback);
 $('welcomeReadBookmarks').addEventListener('click', handleBrowserImport);
 $('welcomeImportFile').addEventListener('click', () => switchView('tasks'));
 $('globalScan').addEventListener('click', () => switchView('tasks'));
@@ -2018,7 +2033,7 @@ async function handleHtmlImport(file) {
     selectedIds.clear();
     cleanupSelectedIds.clear();
     applyFullState(data);
-    finishImport(`已從 ${file.name} 匯入 ${data.importedCount} 筆，目前工作台共 ${data.records.length} 筆書籤。`, true);
+    finishImport(`已從 ${file.name} 匯入 ${data.importedCount} 筆，目前工作台共 ${data.records.length} 筆書籤。`, true, true);
   } catch (err) {
     finishImport(`匯入失敗：${err.message}`, false);
   }
@@ -2077,7 +2092,7 @@ async function handleStructuredDataImport(file, mergeModeOverride = null) {
     const conflictNote = conflicts.length
       ? `；略過 ${conflicts.length} 筆配對衝突。 ${conflicts.slice(0, 3).map(({ title, reason }) => `${title}：${reason}`).join('；')}${conflicts.length > 3 ? '…' : ''}`
       : '';
-    finishImport(`已處理 ${file.name}（${detail}）${cfgNote}${conflictNote}`, true);
+    finishImport(`已處理 ${file.name}（${detail}）${cfgNote}${conflictNote}`, true, data.importedCount > 0);
   } catch (err) {
     closeExportModal();
     finishImport(`匯入失敗：${err.message}`, false);

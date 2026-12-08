@@ -187,7 +187,7 @@ window.BAS_I18N.register('pt-PT', {
   w3Title: 'Resumo, etiquetas e ordem',
   w3Desc: 'Gere resumos de 300 caracteres, aplique regras locais ou pré-visualize sugestões de IA.',
   w4Title: 'Sincronização e exportação',
-  w4Desc: 'Guarde rascunhos de pastas no navegador e exporte em Markdown, CSV, JSON e Netscape HTML.',
+  w4Desc: 'Organize no navegador com HTML ou exporte CSV ou JSON com etiquetas e resumos para a IA. Importe o resultado e verifique o destino antes de aplicar.',
   c1Title: 'Rascunhos de pastas e anulação em lote',
   c1Desc: 'Reorganize dezenas de pastas sem modificar o navegador a cada clique. Arrastes e teclas de seta são pré-visualizados em memória, aplicados em conjunto em "Guardar todos os movimentos" e podem ser revertidos com "Anular última gravação".',
   kbdReorder: 'Reordenar',

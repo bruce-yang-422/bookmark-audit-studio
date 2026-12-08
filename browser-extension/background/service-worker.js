@@ -22,11 +22,10 @@ import {
   ensureChromeFolderPath,
   extractChromeFolders,
   isDescendantFolder,
-  splitFolderSegments,
+  planBookmarkPlacements,
 } from '../lib/chrome-bookmarks.js';
 import { planBrowserBookmarkImport, reconcileBrowserBookmarks } from '../lib/chrome-bookmarks.js';
 import { exportBrowserTree, replacementPlan, replaceBrowserBookmarks } from '../lib/browser-replacement.js';
-import { categoryFolderSegments } from '../lib/category-tree.js';
 import { createBookmarkId, normalizeRecordUid, planReportMerge } from '../lib/import-identity.js';
 import { findPopupBookmarks, popupBookmarkUrl, popupUrlKey } from '../lib/popup-context.js';
 
@@ -2129,7 +2128,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           try {
             const result = await replaceBrowserBookmarks(chrome.bookmarks, beforeTree, targets, {
               targetId: String(targetParentId),
-              title: String(newRootFolderName).trim() || '整理後書籤',
+              title: String(newRootFolderName).trim(),
               groupBy,
               categoryPaths,
             });
@@ -2176,12 +2175,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         const changed = [];
         const failures = [];
 
-        for (const rec of targets) {
+        for (const { record: rec, segments } of planBookmarkPlacements(targets, groupBy, categoryPaths)) {
           try {
-          const segments =
-            groupBy === 'folder'
-              ? splitFolderSegments(rec.folder_path)
-              : categoryFolderSegments(rec.category, categoryPaths);
           const cacheKey = segments.join(' / ');
 
           let leafFolderId = pathCache.get(cacheKey);

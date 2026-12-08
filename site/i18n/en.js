@@ -187,7 +187,7 @@ window.BAS_I18N.register('en', {
   w3Title: 'Summarize & Organize',
   w3Desc: 'Generate 300-char summaries, apply local rules/tags, or preview AI tag & folder recommendations.',
   w4Title: 'Safe Sync & Export',
-  w4Desc: 'Commit staged folder drafts to Chrome/Edge or export clean Markdown, CSV, JSON, and Netscape HTML.',
+  w4Desc: 'Use HTML to reorganize bookmarks in the browser, or export CSV or JSON from the workspace to give AI your existing tags and summaries. Import the result, choose a destination, and preview the writeback.',
   c1Title: 'Staged Folder Drafts & Batch Undo',
   c1Desc: 'Reorganize dozens of folders without mutating your browser on every click. Drag-and-drop and arrow-key moves preview live in memory, commit in one save, and can be reversed with a single Undo Last Save.',
   kbdReorder: 'Reorder',

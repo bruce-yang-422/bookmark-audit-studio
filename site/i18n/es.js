@@ -187,7 +187,7 @@ window.BAS_I18N.register('es', {
   w3Title: 'Resumen, etiquetas y orden',
   w3Desc: 'Genera resúmenes de 300 caracteres, aplica reglas locales o previsualiza sugerencias de IA.',
   w4Title: 'Sincronización y exportación',
-  w4Desc: 'Guarda borradores de carpetas en el navegador y exporta en Markdown, CSV, JSON y Netscape HTML.',
+  w4Desc: 'Organiza los marcadores en el navegador con HTML o exporta CSV o JSON con etiquetas y resúmenes para la IA. Importa el resultado y revisa el destino antes de aplicar.',
   c1Title: 'Borradores de carpetas y deshacer por lotes',
   c1Desc: 'Reorganiza decenas de carpetas sin alterar el navegador con cada clic. Los movimientos con ratón o flechas se previsualizan en memoria, se aplican juntos con «Guardar todos los movimientos» y se revierten con «Deshacer último guardado».',
   kbdReorder: 'Reordenar',

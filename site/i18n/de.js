@@ -187,7 +187,7 @@ window.BAS_I18N.register('de', {
   w3Title: 'Zusammenfassen & Ordnen',
   w3Desc: '300-Zeichen-Zusammenfassungen, lokale Regeln und optionale KI-Vorschläge für Schlagwörter und Ordner.',
   w4Title: 'Sicher synchronisieren',
-  w4Desc: 'Ordner-Entwürfe gebündelt speichern oder sauberes Markdown, CSV, JSON und Netscape-HTML exportieren.',
+  w4Desc: 'Ordnen Sie Lesezeichen im Browser per HTML oder geben Sie der KI CSV oder JSON mit Tags und Zusammenfassungen. Importieren Sie das Ergebnis in den Arbeitsbereich und prüfen Sie das Ziel in der Vorschau.',
   c1Title: 'Ordner-Entwürfe & gebündeltes Rückgängigmachen',
   c1Desc: 'Ordnen Sie dutzende Ordner neu, ohne bei jedem Klick sofort den Browser zu ändern. Alle Verschiebungen per Drag & Drop oder Pfeiltasten werden zuerst im Speicher simuliert, mit „Alle Verschiebungen speichern“ übernommen und lassen sich per „Letztes Speichern rückgängig machen“ umkehren.',
   kbdReorder: 'Sortieren',

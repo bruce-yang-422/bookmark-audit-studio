@@ -187,7 +187,7 @@ window.BAS_I18N.register('vi', {
   w3Title: 'Tóm tắt, gắn thẻ & phân loại',
   w3Desc: 'Tạo tóm tắt 300 ký tự, chạy quy tắc cục bộ hoặc xem trước đề xuất thẻ và thư mục từ AI.',
   w4Title: 'Đồng bộ an toàn & xuất tệp',
-  w4Desc: 'Lưu bản nháp di chuyển thư mục vào trình duyệt và xuất Markdown, CSV, JSON, Netscape HTML.',
+  w4Desc: 'Sắp xếp dấu trang trên trình duyệt bằng HTML hoặc xuất CSV hay JSON có thẻ và tóm tắt cho AI. Nhập lại kết quả và xem trước đích trước khi áp dụng.',
   c1Title: 'Bản nháp di chuyển thư mục & hoàn tác một chạm',
   c1Desc: 'Sắp xếp hàng trăm thư mục mà không làm thay đổi ngay dấu trang trình duyệt sau mỗi cú nhấp. Mọi thao tác kéo thả hay phím mũi tên đều xem trước trong bộ nhớ, lưu gọn một lần bằng "Lưu tất cả di chuyển" và có thể khôi phục bằng "Hoàn tác lần lưu gần nhất".',
   kbdReorder: 'Đổi thứ tự',

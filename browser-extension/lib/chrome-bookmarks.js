@@ -1,3 +1,5 @@
+import { categoryFolderSegments } from './category-tree.js';
+
 /**
  * Chrome Bookmarks Tree & Folder Helpers.
  * Pure tree utilities can be unit-tested in Node; Chrome API functions run inside MV3 Service Worker.
@@ -155,9 +157,27 @@ export function splitFolderSegments(pathStr) {
     .map((s) => s.trim())
     .filter(Boolean);
   if (parts.length > 0 && roots.has(parts[0])) {
-    parts.shift();
+    return parts.slice(1);
   }
   return parts.length > 0 ? parts : ['未分類'];
+}
+
+const folderOrder = new Intl.Collator('zh-Hant', { numeric: true });
+
+export function planBookmarkPlacements(records, groupBy, categoryPaths) {
+  return records.map((record) => ({
+    record,
+    segments: groupBy === 'folder'
+      ? splitFolderSegments(record.folder_path)
+      : categoryFolderSegments(record.category, categoryPaths),
+  })).sort((a, b) => {
+    const depth = Math.min(a.segments.length, b.segments.length);
+    for (let i = 0; i < depth; i++) {
+      const order = folderOrder.compare(a.segments[i], b.segments[i]);
+      if (order) return order;
+    }
+    return a.segments.length - b.segments.length;
+  });
 }
 
 /**

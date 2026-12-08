@@ -187,7 +187,7 @@ window.BAS_I18N.register('fr', {
   w3Title: 'Résumés, étiquettes & tri',
   w3Desc: 'Générez des résumés de 300 caractères, appliquez vos règles locales ou prévisualisez les suggestions IA.',
   w4Title: 'Synchronisation & export',
-  w4Desc: 'Enregistrez vos brouillons de dossiers dans le navigateur et exportez en Markdown, CSV, JSON ou HTML.',
+  w4Desc: 'Organisez les favoris via HTML dans le navigateur, ou exportez le CSV ou JSON avec étiquettes et résumés pour l’IA. Réimportez le résultat et prévisualisez la destination.',
   c1Title: 'Brouillons de dossiers & annulation en un clic',
   c1Desc: 'Réorganisez des dizaines de dossiers sans modifier immédiatement votre navigateur à chaque glissement. Tous les déplacements se prévisualisent en mémoire, s’appliquent d’un bloc via « Enregistrer tous les déplacements » et s’annulent via « Annuler le dernier enregistrement ».',
   kbdReorder: 'Réordonner',

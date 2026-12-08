@@ -187,7 +187,7 @@ window.BAS_I18N.register('id', {
   w3Title: 'Ringkas, Tag & Kelompokkan',
   w3Desc: 'Buat ringkasan 300 karakter dan terapkan aturan lokal atau pratinjau saran tag & folder dari AI.',
   w4Title: 'Sinkron Aman & Ekspor',
-  w4Desc: 'Terapkan draf perpindahan folder ke browser serta ekspor Markdown, CSV, JSON, dan Netscape HTML.',
+  w4Desc: 'Tata markah melalui HTML di peramban, atau ekspor CSV atau JSON dengan tag dan ringkasan untuk AI. Impor hasilnya dan tinjau tujuan sebelum menerapkan.',
   c1Title: 'Draf Perpindahan Folder & Batalkan Sekaligus',
   c1Desc: 'Menata puluhan folder tidak perlu langsung mengubah markah browser di setiap klik. Semua geseran dan tombol panah dipratinjau di memori terlebih dahulu, disimpan sekali klik lewat "Simpan semua perpindahan", dan dapat dikembalikan dengan "Batalkan penyimpanan terakhir".',
   kbdReorder: 'Urutkan sejajar',

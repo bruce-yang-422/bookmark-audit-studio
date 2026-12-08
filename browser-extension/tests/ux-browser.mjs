@@ -213,10 +213,32 @@ try {
   await until(() => evaluate(`!document.querySelector('#workspaceImportActions').classList.contains('hidden')`), 'empty workspace');
   assert.deepEqual(await evaluate(`({
     home: document.querySelector('#view-home').classList.contains('active'),
-    steps: document.querySelectorAll('#view-home ol > li').length,
+    steps: document.querySelectorAll('[aria-labelledby=homeWorkflowTitle] ol > li').length,
     bi: document.querySelector('.kpi-strip').getBoundingClientRect().height > 0,
     tableHidden: document.querySelector('#bookmark-table').getBoundingClientRect().height === 0,
   })`), { home: true, steps: 5, bi: true, tableHidden: true });
+  assert.deepEqual(await evaluate(`(async () => {
+    const home = document.querySelector('#view-home');
+    const [left, right] = home.querySelectorAll('.home-workflow');
+    home.style.width = '850px';
+    const sideBySide = left.offsetTop === right.offsetTop && left.offsetLeft < right.offsetLeft;
+    home.style.width = '500px';
+    const stacked = left.offsetLeft === right.offsetLeft && left.offsetTop < right.offsetTop;
+    home.style.removeProperty('width');
+    const details = home.querySelector('.home-prompt');
+    details.open = true;
+    const code = details.querySelector('pre > code');
+    let copied;
+    const writeText = navigator.clipboard.writeText;
+    try {
+      navigator.clipboard.writeText = async (value) => { copied = value; };
+      document.querySelector('#homeCopyPrompt').click();
+      return { sideBySide, stacked, copied: copied === code.textContent.trim() && copied.includes('DATA-BOOKMARK-ID') };
+    } finally {
+      navigator.clipboard.writeText = writeText;
+      details.open = false;
+    }
+  })()`), { sideBySide: true, stacked: true, copied: true });
   const homeExport = await evaluate(`(async () => {
     const [tree] = await chrome.bookmarks.getTree();
     const folder = await chrome.bookmarks.create({parentId: tree.children[0].id, title:'Workflow export folder'});
@@ -246,6 +268,22 @@ try {
   await evaluate("document.querySelector('#homeOpenBookmarkManager').click()");
   const manager = await until(() => evaluate(`chrome.tabs.query({}).then(tabs => tabs.find(tab => ['edge://favorites/', 'chrome://bookmarks/'].includes(tab.pendingUrl || tab.url))?.id)`), 'native bookmark manager');
   await evaluate(`chrome.tabs.remove(${manager})`);
+  assert.equal(await evaluate(`(() => {
+    document.querySelector('#homeGoExport').click();
+    const visible = !document.querySelector('#exportModal').classList.contains('hidden');
+    document.querySelector('#btnCloseExportModal').click();
+    return visible;
+  })()`), true);
+  assert.equal(await evaluate(`(() => {
+    document.querySelector('#homeGoImport').click();
+    return document.querySelector('#view-tasks').classList.contains('active');
+  })()`), true);
+  await evaluate("document.querySelector('[data-view=home]').click()");
+  assert.equal(await evaluate(`(() => {
+    document.querySelector('#homeGoWriteback').click();
+    return document.querySelector('#view-folders').classList.contains('active')
+      && document.activeElement.id === 'browserWritebackTitle';
+  })()`), true);
   await evaluate(`document.querySelector('[data-view=all]').click()`);
   console.log('UX-01: empty workspace and import choices visible');
   const imported = await evaluate(`(async () => {
@@ -611,6 +649,14 @@ try {
     if (!result.ok) throw Error(result.error);
     const [after] = await chrome.bookmarks.getTree();
     const count = (node) => node.url ? 1 : (node.children || []).reduce((sum, child) => sum + count(child), 0);
+    const categories = after.children[0].children[0].children.map(({ title }) => title);
+    const directOptions = { ...options, newRootFolderName: '' };
+    const directPlan = await send('SYNC_TO_CHROME_BOOKMARKS', {...directOptions, previewOnly:true});
+    if (!directPlan.ok) throw Error(directPlan.error);
+    const direct = await send('SYNC_TO_CHROME_BOOKMARKS', {...directOptions, previewToken:directPlan.data.token,
+      replacementConfirmation:'替換全部書籤'});
+    if (!direct.ok) throw Error(direct.error);
+    const [directTree] = await chrome.bookmarks.getTree();
     return {
       backup: plan.data.backupHtml.includes('https://example.test/apply'),
       blocked: !blocked.ok,
@@ -619,11 +665,13 @@ try {
       exactCount:count(after) === plan.data.count && result.data.createdBookmarks === plan.data.count,
       oldRootsKept: after.children.every((node, index) => node.id === before.children[index].id),
       stagedName:after.children[0].children[0]?.title,
+      placedDirectly: direct.data.completed && count(directTree) === plan.data.count
+        && JSON.stringify(directTree.children[0].children.map(({ title }) => title)) === JSON.stringify(categories),
     };
   })()`);
   assert.deepEqual(replacement, {
     backup:true, blocked:true, unchanged:true, completed:true, exactCount:true, oldRootsKept:true,
-    stagedName:'Replacement fixture',
+    stagedName:'Replacement fixture', placedDirectly:true,
   });
   console.log('Full replacement: browser backup, mandatory confirmation, exact replacement count and system roots verified');
 
