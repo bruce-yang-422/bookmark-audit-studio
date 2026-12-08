@@ -1,4 +1,4 @@
-import { cpSync, readdirSync, statSync } from 'node:fs';
+import { cpSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vue from '@vitejs/plugin-vue';
@@ -27,6 +27,7 @@ export default defineConfig({
         }
       },
       writeBundle() {
+        writeFileSync(resolve(root, 'dist', '.gitkeep'), '');
         for (const entry of extensionFiles) {
           cpSync(resolve(root, entry), resolve(root, 'dist', entry), { recursive: true });
         }

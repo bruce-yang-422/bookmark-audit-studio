@@ -1,2 +1,0 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./main-f3oYWQ-5.js","./preferences-TMVJzlv8.js","./preferences-lcWO6ftr.css","./constants-CnWqmfTf.js","./constants-DByN9eaO.css","./main-6a8aWtR3.css"])))=>i.map(i=>d[i]);
-import{_ as t}from"./preload-helper-DMGCcr4D.js";function e(){t(()=>import("./main-f3oYWQ-5.js"),__vite__mapDeps([0,1,2,3,4,5]),import.meta.url).catch(o=>console.error("Quick-save popup failed to start",o))}document.readyState==="complete"?e():window.addEventListener("load",e,{once:!0});
