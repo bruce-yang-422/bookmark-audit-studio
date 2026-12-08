@@ -1,14 +1,19 @@
 {
-  "name": "bookmark-audit-studio",
-  "version": "1.0.0",
-  "license": "MIT",
+  "name": "bookmark-audit-studio-v2",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Standalone Manifest V3 Bookmark Audit Studio — Full-Screen Workspace for URL Health Audit, Content Summarization & Knowledge Catalog Organizer",
   "scripts": {
-    "dev": "node scripts/build-dist.mjs --watch",
-    "build": "node scripts/build-dist.mjs",
-    "pack": "node scripts/build-dist.mjs --pack",
+    "dev": "vite build --watch --mode development",
+    "build": "vite build",
     "test": "node tests/test-suite.mjs"
+  },
+  "dependencies": {
+    "@arco-design/web-vue": "^2.59.0",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.0",
+    "vite": "^7.0.0"
   }
 }

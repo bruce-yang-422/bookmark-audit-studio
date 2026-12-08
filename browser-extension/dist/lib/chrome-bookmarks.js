@@ -26,6 +26,7 @@ export function extractChromeFolders(treeNodes) {
 
         folders.push({
           id: String(node.id),
+          index: node.index,
           parentId: node.parentId ? String(node.parentId) : '0',
           title: title || '未命名資料夾',
           path: nextPath.join(' / ') || '根目錄',

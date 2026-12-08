@@ -127,11 +127,16 @@ async function refreshChromeFolders() {
   }
 }
 
+const collapsedFolderIds = new Set();
+let folderLevelMovePending = false;
+let folderMoveDraft = null;
+let folderMoveUndo = null;
+
 function populateChromeFolderSelects() {
   const optionsHtml = chromeFolders
     .map((f) => {
       const indent = '　'.repeat(Math.min(5, f.depth || 0));
-      return `<option value="${escapeHtml(f.id)}">${indent}${escapeHtml(f.path)} (${f.directBookmarks})</option>`;
+      return `<option value="${escapeHtml(f.id)}" title="${escapeHtml(f.path)}">${indent}${f.depth ? '└ ' : ''}${escapeHtml(f.title)} (${f.directBookmarks})</option>`;
     })
     .join('');
 
@@ -303,6 +308,36 @@ function renderSidebarCategoryTree() {
 }
 
 function populateDropdowns() {
+  const counts = new Map();
+  for (const record of state.records) {
+    for (const tag of new Set(record.tags || [])) {
+      counts.set(tag, (counts.get(tag) || 0) + 1);
+    }
+  }
+  const tags = [...counts].sort(([a], [b]) => a.localeCompare(b, 'zh-Hant'));
+  const tagFilter = $('filterTag');
+  const previousTag = tagFilter.value;
+  tagFilter.replaceChildren(
+    new Option('全部標籤', ''),
+    new Option('沒有標籤', 'untagged'),
+    ...tags.map(([tag, count]) => new Option(`#${tag} (${count})`, `tag:${tag}`)),
+  );
+  if ([...tagFilter.options].some((option) => option.value === previousTag)) tagFilter.value = previousTag;
+  const tagList = $('bookmarkTagList');
+  tagList.replaceChildren(...tags.map(([tag, count]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-outline btn-sm';
+    button.textContent = `#${tag} (${count})`;
+    button.addEventListener('click', () => {
+      $('btnClearFilters').click();
+      tagFilter.value = `tag:${tag}`;
+      selectedIds.clear();
+      switchView('all');
+    });
+    return button;
+  }));
+  if (!tags.length) tagList.textContent = '尚無書籤標籤';
   const namedSet = new Set();
   for (const r of state.classificationRules || []) {
     if (r.name && r.name !== '未分類') namedSet.add(r.name);
@@ -348,12 +383,15 @@ function getFilteredAndSortedRecords() {
   const st = $('filterStatus').value;
   const cat = $('filterCategory').value;
   const folder = $('filterFolder').value;
+  const tag = $('filterTag').value;
 
   const filtered = (state.records || []).filter((rec) => {
     if (st === 'INVALID_ONLY' && (rec.is_valid === true || rec.check_result === CHECK_RESULT.UNCHECKED)) return false;
     if (st !== 'all' && st !== 'INVALID_ONLY' && rec.check_result !== st) return false;
     if (cat !== 'all' && (rec.category || '未分類') !== cat) return false;
     if (folder !== 'all' && (rec.folder_path || '未分類') !== folder) return false;
+    if (tag === 'untagged' && rec.tags?.length) return false;
+    if (tag.startsWith('tag:') && !rec.tags?.includes(tag.slice(4))) return false;
 
     if (q) {
       const hay = [
@@ -494,7 +532,7 @@ document.querySelectorAll('.sortable').forEach((th) => {
   });
 });
 
-['filterSearch', 'filterStatus', 'filterCategory', 'filterFolder'].forEach((id) => {
+['filterSearch', 'filterStatus', 'filterCategory', 'filterFolder', 'filterTag'].forEach((id) => {
   $(id).addEventListener('input', () => { currentPage = 1; renderDataGrid(); });
   $(id).addEventListener('change', () => { currentPage = 1; renderDataGrid(); });
 });
@@ -504,6 +542,7 @@ $('btnClearFilters').addEventListener('click', () => {
   $('filterStatus').value = 'all';
   $('filterCategory').value = 'all';
   $('filterFolder').value = 'all';
+  $('filterTag').value = '';
   currentPage = 1;
   renderDataGrid();
 });
@@ -525,6 +564,41 @@ $('chkSelectAll').addEventListener('change', (e) => {
     else selectedIds.delete(item.id);
   }
   renderDataGrid();
+});
+
+$('btnSelectFiltered').addEventListener('click', () => {
+  selectedIds = new Set(getFilteredAndSortedRecords().map(({ id }) => id));
+  renderDataGrid();
+});
+
+$('btnClearSelection').addEventListener('click', () => {
+  selectedIds.clear();
+  renderDataGrid();
+});
+
+$('btnBulkTags').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  const ids = [...selectedIds];
+  const mode = $('bulkTagMode').value;
+  const tags = [...new Set($('bulkTags').value.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean))];
+  if (!ids.length) return;
+  if (!tags.length && mode !== 'replaceTags') {
+    showToast('請輸入至少一個標籤');
+    return;
+  }
+  const action = $('bulkTagMode').selectedOptions[0].textContent;
+  if (!confirm(`對已勾選的 ${ids.length} 筆書籤套用「${action}」？\n${tags.join('、') || '將清空這些書籤的所有標籤'}`)) return;
+  button.disabled = true;
+  try {
+    const data = await sendBg(MSG_TYPE.BULK_UPDATE_RECORDS, { ids, patch: { [mode]: tags } });
+    for (const id of ids) selectedIds.delete(id);
+    applyFullState(data);
+    showToast(`已處理 ${data.updated} 筆書籤的標籤`);
+  } catch (error) {
+    showToast(`標籤更新失敗：${error.message}`);
+  } finally {
+    button.disabled = false;
+  }
 });
 
 $('btnBulkCategory').addEventListener('click', async () => {
@@ -792,6 +866,196 @@ function updateSyncPreview() {
   }
 }
 
+function renderFolderMoveControls() {
+  $('stageFolderMoves').disabled = folderLevelMovePending || Boolean(folderMoveDraft);
+  $('saveFolderMove').disabled = folderLevelMovePending || !folderMoveDraft;
+  $('cancelFolderMove').disabled = folderLevelMovePending || !folderMoveDraft;
+  $('undoFolderMove').disabled = folderLevelMovePending || Boolean(folderMoveDraft) || !folderMoveUndo;
+  $('folderMovePreview').textContent = folderMoveDraft?.preview || '';
+}
+
+async function executeFolderMove(move, undo = false) {
+  if (folderLevelMovePending) return;
+  folderLevelMovePending = true;
+  renderFolderMoveControls();
+  try {
+    const data = await sendBg(MSG_TYPE.MOVE_CHROME_FOLDER, move);
+    folderMoveDraft = null;
+    folderMoveUndo = undo ? null : data.undoMove;
+    chromeFolders = data.folders || chromeFolders;
+    collapsedFolderIds.delete(move.targetParentId);
+    applyFullState(data);
+    showToast(undo ? '已復原上次資料夾移動' : '資料夾已移動並同步更新路徑');
+  } catch (err) {
+    showToast(`移動失敗：${err.message}`);
+  } finally {
+    folderLevelMovePending = false;
+    renderFolderMoveControls();
+  }
+}
+
+function requestFolderMove(folderId, targetParentId, anchor = null) {
+  if (folderLevelMovePending || folderMoveDraft) {
+    showToast('請先儲存或取消目前的移動預覽');
+    return;
+  }
+  const source = chromeFolders.find((folder) => folder.id === folderId);
+  const target = chromeFolders.find((folder) => folder.id === targetParentId);
+  if (!source || !target || (!anchor && source.parentId === target.id)) return;
+  let ancestor = target;
+  while (ancestor) {
+    if (ancestor.id === folderId) {
+      showToast('不能移到自己或子資料夾內');
+      return;
+    }
+    ancestor = chromeFolders.find((folder) => folder.id === ancestor.parentId);
+  }
+  const move = { folderId, targetParentId, expectedParentId: source.parentId, expectedIndex: source.index };
+  if (anchor) {
+    move.anchorId = anchor.folder.id;
+    move.afterAnchor = anchor.after;
+  }
+  if (!$('stageFolderMoves').checked) {
+    executeFolderMove(move);
+    return;
+  }
+  const destination = anchor
+    ? `「${anchor.folder.title}」${anchor.after ? '下方' : '上方'}`
+    : `${target.path} / ${source.title}`;
+  folderMoveDraft = { move, preview: `待儲存：${source.path} → ${destination}` };
+  collapsedFolderIds.delete(targetParentId);
+  renderFoldersView();
+  renderFolderMoveControls();
+}
+
+$('stageFolderMoves').checked = localStorage.getItem('stageFolderMoves') !== 'false';
+$('stageFolderMoves').addEventListener('change', (event) => {
+  localStorage.setItem('stageFolderMoves', String(event.target.checked));
+});
+$('saveFolderMove').addEventListener('click', () => executeFolderMove(folderMoveDraft.move));
+$('cancelFolderMove').addEventListener('click', () => {
+  folderMoveDraft = null;
+  renderFoldersView();
+  renderFolderMoveControls();
+});
+$('undoFolderMove').addEventListener('click', () => executeFolderMove(folderMoveUndo, true));
+
+const folderList = $('chromeFolderTreeList');
+let folderPickerSource;
+
+function renderFolderPicker() {
+  const query = $('folderPickerSearch').value.trim().toLowerCase();
+  const excluded = new Set([folderPickerSource.id]);
+  const choices = [];
+  for (const folder of chromeFolders) {
+    if (excluded.has(folder.id) || excluded.has(folder.parentId)) {
+      excluded.add(folder.id);
+      continue;
+    }
+    if (folder.id === folderPickerSource.parentId || !folder.path.toLowerCase().includes(query)) continue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-outline';
+    button.style.justifyContent = 'flex-start';
+    button.style.paddingInlineStart = `${12 + (query ? 0 : Math.min(folder.depth, 8) * 16)}px`;
+    button.textContent = `📁 ${query ? folder.path : folder.title}`;
+    button.title = folder.path;
+    button.addEventListener('click', () => {
+      $('folderPicker').close();
+      requestFolderMove(folderPickerSource.id, folder.id);
+    });
+    choices.push(button);
+  }
+  $('folderPickerList').replaceChildren(...choices);
+  if (!choices.length) $('folderPickerList').textContent = '找不到可移入的資料夾';
+}
+
+$('folderPickerSearch').addEventListener('input', renderFolderPicker);
+let draggedFolder = null;
+let dropRow = null;
+
+function clearFolderDropMarker() {
+  dropRow?.classList.remove('folder-drop-before', 'folder-drop-after');
+  dropRow = null;
+}
+
+folderList.addEventListener('dragstart', (event) => {
+  const handle = event.target.closest('.folder-drag-handle');
+  if (!handle || folderMoveDraft || folderLevelMovePending) {
+    event.preventDefault();
+    return;
+  }
+  draggedFolder = chromeFolders.find((folder) => folder.id === handle.closest('[data-folder-row]').dataset.folderRow);
+  if (!draggedFolder) return;
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData('text/plain', draggedFolder.id);
+});
+
+function getFolderDropTarget(event) {
+  const row = event.target.closest('[data-folder-row]');
+  const folder = chromeFolders.find((item) => item.id === row?.dataset.folderRow);
+  if (!draggedFolder || !folder || folder.id === draggedFolder.id || folder.parentId !== draggedFolder.parentId) return null;
+  const bounds = row.getBoundingClientRect();
+  return { row, folder, after: event.clientY > bounds.top + bounds.height / 2 };
+}
+
+folderList.addEventListener('dragover', (event) => {
+  clearFolderDropMarker();
+  const target = getFolderDropTarget(event);
+  if (!target) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'move';
+  dropRow = target.row;
+  dropRow.classList.add(target.after ? 'folder-drop-after' : 'folder-drop-before');
+});
+
+folderList.addEventListener('drop', (event) => {
+  const target = getFolderDropTarget(event);
+  clearFolderDropMarker();
+  if (!target) return;
+  event.preventDefault();
+  requestFolderMove(draggedFolder.id, draggedFolder.parentId, target);
+  draggedFolder = null;
+});
+
+folderList.addEventListener('dragend', () => {
+  draggedFolder = null;
+  clearFolderDropMarker();
+});
+
+function previewFolderOrder() {
+  if (!folderMoveDraft) return chromeFolders;
+  const { folderId, targetParentId, anchorId, afterAnchor } = folderMoveDraft.move;
+  const source = chromeFolders.find((folder) => folder.id === folderId);
+  const target = chromeFolders.find((folder) => folder.id === targetParentId);
+  if (!source || !target) return chromeFolders;
+
+  const children = new Map();
+  for (const folder of chromeFolders) {
+    if (folder.id === folderId) continue;
+    if (!children.has(folder.parentId)) children.set(folder.parentId, []);
+    children.get(folder.parentId).push(folder);
+  }
+  const siblings = children.get(targetParentId) || [];
+  const anchorIndex = siblings.findIndex((folder) => folder.id === anchorId);
+  if (anchorId && anchorIndex < 0) return chromeFolders;
+  siblings.splice(anchorId ? anchorIndex + Number(afterAnchor) : siblings.length, 0, {
+    ...source,
+    parentId: targetParentId,
+  });
+  children.set(targetParentId, siblings);
+
+  const ordered = [];
+  function walk(parentId, depth) {
+    for (const folder of children.get(parentId) || []) {
+      ordered.push({ ...folder, depth, directSubfolders: children.get(folder.id)?.length || 0 });
+      walk(folder.id, depth + 1);
+    }
+  }
+  walk('0', 0);
+  return ordered.length === chromeFolders.length ? ordered : chromeFolders;
+}
+
 function renderFoldersView() {
   populateChromeFolderSelects();
   updateSyncPreview();
@@ -804,28 +1068,80 @@ function renderFoldersView() {
     return;
   }
 
-  container.innerHTML = chromeFolders
+  const displayFolders = previewFolderOrder();
+  const foldersById = new Map(displayFolders.map((folder) => [folder.id, folder]));
+  const previousSiblingByParent = new Map();
+  const hiddenIds = new Set();
+  container.innerHTML = displayFolders
     .map((f) => {
-      const padLeft = 10 + Math.min(6, f.depth || 0) * 18;
+      const previousSibling = previousSiblingByParent.get(f.parentId);
+      previousSiblingByParent.set(f.parentId, f);
+      if (hiddenIds.has(f.parentId) || collapsedFolderIds.has(f.parentId)) {
+        hiddenIds.add(f.id);
+        return '';
+      }
+      const grandparent = foldersById.get(foldersById.get(f.parentId)?.parentId);
+      const expanded = !collapsedFolderIds.has(f.id);
+      const padLeft = 10 + Math.min(10, f.depth || 0) * 20;
+      const levelButton = (direction, target, label) => `
+        <button type="button" class="btn btn-outline btn-sm btn-fld-level"
+          data-id="${escapeHtml(f.id)}" data-direction="${direction}" data-target="${escapeHtml(target?.id || '')}"
+          aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" ${target ? '' : 'disabled'}>${direction}</button>
+      `;
       const actionsHtml = f.isSystem
         ? '<span class="sys-badge">🔒 系統根目錄</span>'
         : `
+          ${levelButton('←', grandparent, grandparent ? `升一層到「${grandparent.path}」` : '已在最高可移動層級')}
+          ${levelButton('→', previousSibling, previousSibling ? `降一層到「${previousSibling.path}」` : '上方沒有同層資料夾')}
           <button class="btn btn-outline btn-sm btn-fld-rename" data-id="${escapeHtml(f.id)}" data-title="${escapeHtml(f.title)}">改名</button>
           <button class="btn btn-outline btn-sm btn-fld-move" data-id="${escapeHtml(f.id)}" data-title="${escapeHtml(f.title)}">移動</button>
           <button class="btn btn-danger-outline btn-sm btn-fld-delete" data-id="${escapeHtml(f.id)}" data-title="${escapeHtml(f.title)}" data-count="${f.directBookmarks + f.directSubfolders}">刪除</button>
         `;
 
       return `
-        <div class="folder-tree-row" style="padding-left:${padLeft}px">
+        <div class="folder-tree-row${folderMoveDraft?.move.folderId === f.id ? ' folder-row-preview' : ''}" tabindex="0" data-folder-row="${escapeHtml(f.id)}"
+          title="${escapeHtml(f.path)}" style="padding-left:${padLeft}px">
           <div class="folder-tree-info">
-            <div class="folder-tree-title">📁 ${escapeHtml(f.title)}</div>
-            <div class="muted">${escapeHtml(f.path)} • ${f.directBookmarks} 筆書籤 / ${f.directSubfolders} 個子資料夾</div>
+            <div class="folder-tree-title">
+              ${f.directSubfolders ? `<button type="button" class="btn btn-outline btn-xs btn-fld-toggle"
+                data-id="${escapeHtml(f.id)}" aria-expanded="${expanded}"
+                aria-label="${expanded ? '收合' : '展開'} ${escapeHtml(f.title)}">${expanded ? '▾' : '▸'}</button>` : '<span class="folder-tree-spacer"></span>'}
+              📁 ${escapeHtml(f.title)}
+            </div>
+            <div class="muted">${f.directBookmarks} 筆書籤 / ${f.directSubfolders} 個子資料夾</div>
           </div>
-          <div class="folder-tree-actions">${actionsHtml}</div>
+          <div class="folder-tree-actions">
+            ${f.isSystem ? '' : '<span class="folder-drag-handle" draggable="true" title="按住並拖曳以調整同層順序">⠿</span>'}
+            ${actionsHtml}
+          </div>
         </div>
       `;
     })
     .join('');
+
+  container.querySelectorAll('.btn-fld-toggle').forEach((button) => {
+    button.addEventListener('click', () => {
+      const { id } = button.dataset;
+      if (!collapsedFolderIds.delete(id)) collapsedFolderIds.add(id);
+      renderFoldersView();
+      [...container.querySelectorAll('.btn-fld-toggle')]
+        .find((element) => element.dataset.id === id)?.focus();
+    });
+  });
+  container.querySelectorAll('.btn-fld-level').forEach((button) => {
+    button.addEventListener('click', () => requestFolderMove(button.dataset.id, button.dataset.target));
+  });
+  container.querySelectorAll('[data-folder-row]').forEach((row) => {
+    row.addEventListener('keydown', (event) => {
+      if (event.target !== row || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      const direction = { ArrowLeft: '←', ArrowRight: '→' }[event.key];
+      if (!direction) return;
+      const button = row.querySelector(`[data-direction="${direction}"]:enabled`);
+      if (!button) return;
+      event.preventDefault();
+      requestFolderMove(button.dataset.id, button.dataset.target);
+    });
+  });
 
   container.querySelectorAll('.btn-fld-rename').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -843,23 +1159,17 @@ function renderFoldersView() {
   });
 
   container.querySelectorAll('.btn-fld-move').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const folderId = btn.dataset.id;
-      const listHint = chromeFolders
-        .filter((x) => x.id !== folderId)
-        .map((x, idx) => `${idx + 1}. [${x.id}] ${x.path}`)
-        .join('\n');
-      const input = prompt(`移動資料夾「${btn.dataset.title}」到哪個目標資料夾？\n請輸入目標資料夾 ID（方括號內數字）：\n\n${listHint}`);
-      if (!input) return;
-      const targetParentId = input.trim();
-      try {
-        const data = await sendBg(MSG_TYPE.MOVE_CHROME_FOLDER, { folderId, targetParentId });
-        chromeFolders = data.folders || chromeFolders;
-        applyFullState(data);
-        showToast('資料夾已移動並同步更新路徑');
-      } catch (err) {
-        showToast(`移動失敗：${err.message}`);
+    btn.addEventListener('click', () => {
+      if (folderMoveDraft || folderLevelMovePending) {
+        showToast('請先儲存或取消目前的移動預覽');
+        return;
       }
+      folderPickerSource = chromeFolders.find((folder) => folder.id === btn.dataset.id);
+      if (!folderPickerSource) return;
+      $('folderPickerTitle').textContent = `將「${folderPickerSource.title}」移到哪裡？`;
+      $('folderPickerSearch').value = '';
+      renderFolderPicker();
+      $('folderPicker').showModal();
     });
   });
 

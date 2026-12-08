@@ -1164,6 +1164,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             ...(Array.isArray(patch.addTags)
               ? { tags: [...new Set([...(prev.tags || []), ...patch.addTags])] }
               : {}),
+            ...(Array.isArray(patch.removeTags)
+              ? { tags: (prev.tags || []).filter((tag) => !patch.removeTags.includes(tag)) }
+              : {}),
+            ...(Array.isArray(patch.replaceTags)
+              ? { tags: [...new Set(patch.replaceTags)] }
+              : {}),
           };
           recordsMap.set(id, next);
           changed.push(next);
@@ -1603,7 +1609,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
 
       case MSG_TYPE.MOVE_CHROME_FOLDER: {
-        const { folderId, targetParentId } = message.payload || {};
+        const { folderId, targetParentId, expectedParentId, expectedIndex, targetIndex, anchorId, afterAnchor } = message.payload || {};
         if (!folderId || !targetParentId) {
           sendResponse({ ok: false, error: '請指定要移動的資料夾與目標上層資料夾' });
           return;
@@ -1624,7 +1630,25 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           return;
         }
 
-        await chrome.bookmarks.move(String(folderId), { parentId: String(targetParentId) });
+        if ((expectedParentId !== undefined && moving.parentId !== expectedParentId) ||
+            (expectedIndex !== undefined && moving.index !== expectedIndex)) {
+          sendResponse({ ok: false, error: '資料夾位置已變更，請重新整理後再操作' });
+          return;
+        }
+        const destination = { parentId: String(targetParentId) };
+        if (anchorId) {
+          const anchor = beforeFolders.find((folder) => folder.id === anchorId);
+          if (!anchor || anchor.id === moving.id || anchor.parentId !== moving.parentId ||
+              anchor.parentId !== destination.parentId || !Number.isInteger(anchor.index)) {
+            sendResponse({ ok: false, error: '排序目標已變更，請重新整理後再操作' });
+            return;
+          }
+          destination.index = anchor.index + (afterAnchor ? 1 : 0);
+        } else if (Number.isInteger(targetIndex) && targetIndex >= 0) {
+          destination.index = targetIndex;
+          if (moving.parentId === destination.parentId && moving.index < targetIndex) destination.index++;
+        }
+        const movedNode = await chrome.bookmarks.move(String(folderId), destination);
         const afterTree = await chrome.bookmarks.getTree();
         const afterFolders = extractChromeFolders(afterTree);
         const moved = afterFolders.find((f) => f.id === String(folderId));
@@ -1647,7 +1671,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           broadcastState();
         }
 
-        sendResponse({ ok: true, data: { folders: afterFolders, ...buildSnapshot({ includeRecords: true }) } });
+        const undoMove = {
+          folderId,
+          targetParentId: moving.parentId,
+          targetIndex: moving.index,
+          expectedParentId: movedNode.parentId,
+          expectedIndex: movedNode.index,
+        };
+        sendResponse({ ok: true, data: { folders: afterFolders, undoMove, ...buildSnapshot({ includeRecords: true }) } });
         return;
       }
 
