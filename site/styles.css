@@ -1132,6 +1132,88 @@ button {
   border-bottom: 1px solid var(--border);
 }
 
+/* At a Glance (quotable product facts) */
+.section-tight {
+  padding: 56px 0;
+}
+
+.glance-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 36px;
+  align-items: center;
+  padding: 36px 40px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+}
+
+.glance-copy h2 {
+  margin: 0 0 14px;
+  font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.glance-definition {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 1.02rem;
+  line-height: 1.8;
+}
+
+.glance-facts {
+  margin: 0;
+  display: grid;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.glance-facts > div {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+}
+
+.glance-facts > div:first-child {
+  border-top: 0;
+}
+
+.glance-facts > div:nth-child(odd) {
+  background: var(--surface-subtle);
+}
+
+.glance-facts dt {
+  font-weight: 700;
+  color: var(--primary);
+  font-size: 0.9rem;
+}
+
+.glance-facts dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.94rem;
+}
+
+@media (max-width: 860px) {
+  .glance-card {
+    grid-template-columns: 1fr;
+    padding: 26px 22px;
+    gap: 22px;
+  }
+
+  .glance-facts > div {
+    grid-template-columns: 6em minmax(0, 1fr);
+    padding: 11px 14px;
+  }
+}
+
 .section-head {
   max-width: 720px;
   margin: 0 auto 48px;

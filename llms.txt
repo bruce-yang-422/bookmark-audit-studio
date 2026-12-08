@@ -1,0 +1,71 @@
+# Bookmark Audit Studio（書籤檢測分類工作室）
+
+> Bookmark Audit Studio is a free, MIT-licensed, open-source browser extension for Google Chrome and Microsoft Edge that finds broken or outdated bookmarks, summarizes each page, and helps organize bookmarks into folders. All data stays in the user's own browser: no account, no server, no subscription.
+>
+> 書籤檢測分類工作室是一款免費、MIT 授權開源的 Chrome / Edge 書籤整理擴充功能：自動找出失效書籤、擷取網頁摘要，並安全地幫你整理資料夾。所有資料都存在自己的瀏覽器裡，不需註冊、不需伺服器、不收月費。
+
+## Key facts
+
+- Product type: Chrome / Edge extension (Manifest V3)
+- Price: Free. MIT License. No sign-up, no subscription.
+- Latest version: 1.0.0
+- Data storage: 100% local in the browser (IndexedDB). No backend server operated by the project.
+- Interface languages: 13 (Traditional Chinese, Simplified Chinese, English, Japanese, Korean, Indonesian, Vietnamese, Thai, German, French, Spanish, Portuguese (Brazil), Portuguese (Portugal))
+- Download: https://github.com/bruce-yang-422/bookmark-audit-studio/releases
+- Source code: https://github.com/bruce-yang-422/bookmark-audit-studio
+- Author: Bruce Yang
+
+## What it does
+
+1. **Link health check (8 states)** — Checks every bookmark and labels it as one of:
+   - `VALID` — the page works.
+   - `DEAD_404` — the page no longer exists.
+   - `DEAD_UNREACHABLE` — the site cannot be reached (DNS / connection failure).
+   - `TIMEOUT` — the site took too long to respond.
+   - `SSL_ERROR` — the site's security certificate is broken.
+   - `SOFT_404_PARKED` — the site returns HTTP 200 but is actually a "domain for sale", parked or soft-404 page.
+   - `DOMAIN_CHANGED` — the link redirects to a different domain; the site may have changed owner.
+   - `BLOCKED_WAF` — blocked by Cloudflare or a firewall; re-checked in a background tab instead of being marked dead.
+2. **Page summaries** — Reads only the first 50KB of each page and extracts a summary of up to 300 characters, so users remember why they saved a link.
+3. **Wayback Machine recovery** — For dead links, can look up archived snapshots on the Internet Archive.
+4. **Safe folder organization** — Drag-and-drop folder tree, draft preview of every move, and one-click "Undo last save". Before replacing all browser bookmarks, it asks the user to download a native HTML backup.
+5. **Rule-based or AI sorting** — Suggests tags and folders with local rules, or optionally with the user's own Google Gemini, OpenAI or Anthropic Claude API key (BYOK, "bring your own key"). AI costs, if any, are billed by the chosen provider.
+6. **Import and export** — Imports one or more `bookmarks.html` files with de-duplication. Exports Markdown, JSON, CSV and HTML; CSV can be edited in Excel and merged back by `record_uid`.
+7. **Quick-save popup** — A 380px toolbar popup to save the current page, choose a folder, add tags and notes, or re-check the page.
+
+## Who it is for
+
+- People with hundreds or thousands of old bookmarks who are afraid to clean them up.
+- Knowledge workers who move links into Notion, Obsidian or other note apps.
+- Developers, designers and researchers who care about privacy and do not want bookmarks uploaded to a cloud service.
+- Anyone who uses several computers or browser profiles and wants to merge and de-duplicate bookmarks.
+
+## How it compares
+
+- **vs. the browser's built-in bookmark manager**: the built-in manager does not check whether links still work, has no summaries, and cannot preview or undo bulk folder changes.
+- **vs. typical broken-link checkers**: most only read the HTTP status code, so they mark Cloudflare challenge pages as dead and miss parked "domain for sale" pages that return 200. Bookmark Audit Studio also checks redirects, SSL certificates and page content.
+- **vs. paid AI bookmark services**: no account or subscription; bookmarks are checked and summarized before AI sorting, and AI is optional.
+
+## Privacy
+
+Bookmarks, summaries, tags and settings are stored only in the user's browser. Network requests go directly from the browser to the bookmarked websites when checking links, to the Internet Archive when Wayback lookup is enabled, and to the chosen AI provider only after the user enters their own key and confirms. The project does not collect, sell or track personal data.
+
+## Install (about 3 minutes)
+
+1. Download `bookmark-audit-studio-1.0.0.zip` from GitHub Releases and unzip it.
+2. Open `chrome://extensions/` (Chrome) or `edge://extensions/` (Edge).
+3. Turn on "Developer mode".
+4. Click "Load unpacked" and select the unzipped folder.
+
+## Pages
+
+- [Product site (Traditional Chinese, 13 languages via switcher)](https://bruce-yang-422.github.io/bookmark-audit-studio/)
+- [Privacy policy](https://bruce-yang-422.github.io/bookmark-audit-studio/privacy.html)
+- [README (English)](https://github.com/bruce-yang-422/bookmark-audit-studio/blob/main/README.en.md)
+- [README（繁體中文）](https://github.com/bruce-yang-422/bookmark-audit-studio/blob/main/README.md)
+
+## Optional
+
+- [Feature list（功能清單）](https://github.com/bruce-yang-422/bookmark-audit-studio/blob/main/docs/功能清單.md)
+- [User manual（操作說明書）](https://github.com/bruce-yang-422/bookmark-audit-studio/blob/main/docs/操作說明書.md)
+- [Technical notes（開發技術說明）](https://github.com/bruce-yang-422/bookmark-audit-studio/blob/main/docs/開發技術說明.md)

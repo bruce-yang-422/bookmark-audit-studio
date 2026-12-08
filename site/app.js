@@ -205,6 +205,8 @@
     const normalized = i18n.normalizeLocale(code) || 'zh-TW';
     const meta = i18n.getMeta(normalized);
     const bundle = getBundle(normalized);
+    // Keys not yet translated in a locale fall back to English instead of keeping stale text.
+    const fallback = i18n.locales.en || {};
     currentLocale = normalized;
 
     try {
@@ -223,12 +225,14 @@
 
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const key = el.getAttribute('data-i18n');
-      if (bundle[key] !== undefined) el.textContent = bundle[key];
+      const value = bundle[key] !== undefined ? bundle[key] : fallback[key];
+      if (value !== undefined) el.textContent = value;
     });
 
     document.querySelectorAll('[data-i18n-html]').forEach((el) => {
       const key = el.getAttribute('data-i18n-html');
-      if (bundle[key] !== undefined) el.innerHTML = bundle[key];
+      const value = bundle[key] !== undefined ? bundle[key] : fallback[key];
+      if (value !== undefined) el.innerHTML = value;
     });
 
     const langToggle = document.getElementById('langToggle');
