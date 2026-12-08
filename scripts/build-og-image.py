@@ -5,7 +5,7 @@ render exactly like a browser, then converts the PNG to an optimized JPG
 with Pillow.
 
 Usage:  python scripts/build-og-image.py
-Needs:  pip install pillow, and Chrome or Edge installed.
+Needs:  python -m pip install -r requirements.txt, and Chrome or Edge installed.
 """
 from __future__ import annotations
 
