@@ -36,4 +36,4 @@ Allow: /
 User-agent: Bingbot
 Allow: /
 
-Sitemap: https://bruce-yang-422.github.io/bookmark-audit-studio/sitemap.xml
+Sitemap: https://bookmark-audit.stack-base.com/sitemap.xml

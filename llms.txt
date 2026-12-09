@@ -59,8 +59,8 @@ Bookmarks, summaries, tags and settings are stored only in the user's browser. N
 
 ## Pages
 
-- [Product site (Traditional Chinese, 13 languages via switcher)](https://bruce-yang-422.github.io/bookmark-audit-studio/)
-- [Privacy policy](https://bruce-yang-422.github.io/bookmark-audit-studio/privacy.html)
+- [Product site (Traditional Chinese, 13 languages via switcher)](https://bookmark-audit.stack-base.com/)
+- [Privacy policy](https://bookmark-audit.stack-base.com/privacy.html)
 - [README (English)](https://github.com/bruce-yang-422/bookmark-audit-studio/blob/main/README.en.md)
 - [README（繁體中文）](https://github.com/bruce-yang-422/bookmark-audit-studio/blob/main/README.md)
 

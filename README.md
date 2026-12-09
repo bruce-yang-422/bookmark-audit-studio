@@ -5,7 +5,7 @@
 <h1 align="center">書籤檢測分類工作室（Bookmark Audit Studio）</h1>
 
 <p align="center">
-  <strong>繁體中文</strong> | <a href="./README.en.md">English</a>
+  <strong>繁體中文</strong> | <a href="./README.en.md">English</a> | <a href="https://bookmark-audit.stack-base.com/">官方網站</a>
 </p>
 
 <p align="center">
