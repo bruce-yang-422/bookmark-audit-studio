@@ -20,8 +20,6 @@ browser-extension/tests/output/
 !/browser-extension/releases/.gitkeep
 /browser-extension/release/*
 !/browser-extension/release/.gitkeep
-/browser-extension/dist/*
-!/browser-extension/dist/.gitkeep
 
 # Dependencies & logs
 node_modules/

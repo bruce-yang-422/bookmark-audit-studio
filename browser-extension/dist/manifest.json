@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "書籤檢測分類工作室 (Bookmark Audit Studio)",
+  "short_name": "Bookmark Audit Studio",
+  "version": "1.0.0",
+  "description": "無需外部伺服器，一鍵讀取或匯入書籤進行 8 類狀態存活檢測、前 300 字摘要擷取、自動分類與多格式報表匯出。",
+  "permissions": [
+    "bookmarks",
+    "storage",
+    "offscreen",
+    "tabs",
+    "scripting",
+    "downloads"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "書籤檢測分類工作室（Bookmark Audit Studio）",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_ui": {
+    "page": "dashboard.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  }
+}
