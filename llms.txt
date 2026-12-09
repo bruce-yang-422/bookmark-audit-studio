@@ -8,16 +8,16 @@
 
 - Product type: Chrome / Edge extension (Manifest V3)
 - Price: Free. MIT License. No sign-up, no subscription.
-- Latest version: 1.0.0
+- Latest version: 1.1.0
 - Data storage: 100% local in the browser (IndexedDB). No backend server operated by the project.
 - Interface languages: 13 (Traditional Chinese, Simplified Chinese, English, Japanese, Korean, Indonesian, Vietnamese, Thai, German, French, Spanish, Portuguese (Brazil), Portuguese (Portugal))
-- Download: https://github.com/bruce-yang-422/bookmark-audit-studio/releases
+- Download: https://github.com/bruce-yang-422/bookmark-audit-studio/releases/latest
 - Source code: https://github.com/bruce-yang-422/bookmark-audit-studio
 - Author: Bruce Yang
 
 ## What it does
 
-1. **Link health check (8 states)** — Checks every bookmark and labels it as one of:
+1. **Link health check (8 states)** — Checks eligible bookmarks and labels the result as one of:
    - `VALID` — the page works.
    - `DEAD_404` — the page no longer exists.
    - `DEAD_UNREACHABLE` — the site cannot be reached (DNS / connection failure).
@@ -32,6 +32,7 @@
 5. **Rule-based or AI sorting** — Suggests tags and folders with local rules, or optionally with the user's own Google Gemini, OpenAI or Anthropic Claude API key (BYOK, "bring your own key"). AI costs, if any, are billed by the chosen provider.
 6. **Import and export** — Imports one or more `bookmarks.html` files with de-duplication. Exports Markdown, JSON, CSV and HTML; CSV can be edited in Excel and merged back by `record_uid`.
 7. **Quick-save popup** — A 380px toolbar popup to save the current page, choose a folder, add tags and notes, or re-check the page.
+8. **Scan exceptions** — Exclude individual bookmarks or selected groups from checks. Use the status filter in All Bookmarks to review or remove exceptions. This is useful for intranet and localhost tools.
 
 ## Who it is for
 
@@ -52,10 +53,10 @@ Bookmarks, summaries, tags and settings are stored only in the user's browser. N
 
 ## Install (about 3 minutes)
 
-1. Download `bookmark-audit-studio-1.0.0.zip` from GitHub Releases and unzip it.
+1. Download [bookmark-audit-studio-1.1.0.zip](https://github.com/bruce-yang-422/bookmark-audit-studio/releases/download/v1.1.0/bookmark-audit-studio-1.1.0.zip) and unzip it.
 2. Open `chrome://extensions/` (Chrome) or `edge://extensions/` (Edge).
 3. Turn on "Developer mode".
-4. Click "Load unpacked" and select the unzipped folder.
+4. Click "Load unpacked" and select the folder containing `manifest.json`.
 
 ## Pages
 
