@@ -254,22 +254,26 @@ body {
   font-size: 12px;
   color: #aabbd1;
   font-weight: 700;
-  padding: 0 6px 6px;
+  padding: 0 10px 6px 6px;
 }
 
-.tree-list {
+.sidebar-tree .tree-list {
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #5b718c var(--sidebar-bg);
+  padding-inline-end: 4px;
+  padding-block-end: 4px;
 }
 
 .sidebar-folder-branch { margin: 0; padding: 0; list-style: none; }
 .sidebar-folder-branch .sidebar-folder-branch {
   margin-inline-start: 12px;
   padding-inline-start: 8px;
-  border-inline-start: 1px solid #73859c;
+  border-inline-start: 1px solid #40516a;
 }
-.sidebar-folder-row { display: flex; align-items: center; gap: 2px; }
+.sidebar-folder-row { display: flex; align-items: center; gap: 2px; min-height: 30px; }
 .sidebar-tree-action, .sidebar-tree-action-spacer {
   display: inline-flex;
   flex: 0 0 24px;
@@ -332,6 +336,13 @@ body {
   margin-right: 6px;
 }
 .tree-count { font-size: 11px; color: #94a3b8; }
+.sidebar-tree .tree-count {
+  flex: 0 0 auto;
+  min-inline-size: 3ch;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
 .tree-divider {
   height: 1px;
   background: #1e293b;
@@ -1217,7 +1228,33 @@ body {
 .summary-box label { display: block; font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
 .summary-content { background: var(--surface-subtle); border-left: 3px solid var(--primary); padding: 10px 12px; border-radius: 6px; font-size: 12.5px; line-height: 1.55; color: var(--text); }
 .drawer-form { display: flex; flex-direction: column; gap: 12px; }
-.drawer-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+.drawer-footer {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.drawer-scan-exception {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.drawer-scan-exception input { width: 16px; height: 16px; margin: 0; }
+.drawer-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.drawer-footer-actions .btn { min-height: 36px; padding-inline: 12px; }
 
 .toast {
   position: fixed;

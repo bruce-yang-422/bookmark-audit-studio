@@ -70,8 +70,8 @@ function safeLink(url) {
             </div>
           </template>
           <template v-else-if="column.slot === 'status'">
-            <button type="button" class="status-pill link-button" :data-check-result="record.check_result"
-              :title="t(record.statusMeta.hint)" @click="emit('edit', record.id)">{{ t(record.statusMeta.label) }}</button>
+            <button type="button" class="status-pill link-button" :data-check-result="record.skip_scan ? 'UNCHECKED' : record.check_result"
+              :title="t(record.skip_scan ? '檢測例外' : record.statusMeta.hint)" @click="emit('edit', record.id)">{{ t(record.skip_scan ? '檢測例外' : record.statusMeta.label) }}</button>
           </template>
           <span v-else class="muted">{{ record.checked_at?.replace('T', ' ').replace('Z', '') || t('尚未檢測') }}</span>
         </template>

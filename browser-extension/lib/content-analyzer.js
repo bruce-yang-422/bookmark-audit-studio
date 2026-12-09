@@ -360,6 +360,29 @@ function isSpaShellHtml(html, rawTextLength) {
 }
 
 /**
+ * Next.js can return its React Server Components (Flight) transport instead of
+ * an HTML document.  The payload contains strings such as `4:I[...]`,
+ * `$undefined`, and serialized `children` trees.  Treating it as page text
+ * creates a useless summary full of framework internals.
+ */
+function isFrameworkTransportPayload(html) {
+  const sample = String(html || '').trimStart().slice(0, 12000);
+  if (!sample) return false;
+
+  const looksLikeHtml = /^(?:<!doctype\s+html|<html\b|<head\b|<body\b)/i.test(sample);
+  if (looksLikeHtml) return false;
+
+  const nextFlightSignals = [
+    /(?:^|\n)\s*[0-9a-f]+:[A-Z]\[/i,
+    /\[\"\$\",\"\$[A-Za-z0-9_]+\"/,
+    /\$undefined/,
+    /\"children\"\s*:/,
+    /__PAGE__/,
+  ];
+  return nextFlightSignals.filter((pattern) => pattern.test(sample)).length >= 2;
+}
+
+/**
  * Detect whether HTTP 200 HTML is actually a Parked domain, WAF challenge, Soft 404,
  * Domain Changed, or genuinely VALID.
  */
@@ -371,6 +394,20 @@ export function analyzePageContent({
   forceStringExtractor = false,
 }) {
   const effectiveFinalUrl = finalUrl || originalUrl;
+
+  // A framework transport stream is not user-facing page content. Mark it as
+  // requiring the existing rendered-tab fallback; Wayback callers will simply
+  // keep the snapshot URL without persisting transport syntax as a summary.
+  if (isFrameworkTransportPayload(html)) {
+    return {
+      check_result: CHECK_RESULT.BLOCKED_WAF,
+      is_valid: 'unknown',
+      extracted_summary: '',
+      detected_title: '',
+      reason: 'framework_transport_payload',
+    };
+  }
+
   const fields = extractStructuredFields(html, { forceStringExtractor });
   const summary = buildWeightedSummary(fields, MAX_SUMMARY_LENGTH);
   const combinedLower = `${fields.title} ${fields.description} ${fields.bodyText.slice(0, 1200)}`.toLowerCase();

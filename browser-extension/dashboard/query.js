@@ -15,6 +15,7 @@ export function reviewCounts(records, groups = reviewGroups) {
   const counts = Object.fromEntries(entries.map(([key]) => [key, 0]));
   let total = 0;
   for (const record of records) {
+    if (groups === reviewGroups && record.skip_scan) continue;
     let matched = false;
     for (const [key, group] of entries) {
       if (!group.match(record)) continue;

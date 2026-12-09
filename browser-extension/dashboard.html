@@ -250,6 +250,7 @@
               <input id="filterSearch" type="search" class="input search-input" placeholder="即時搜尋標題、網址、300 字摘要、資料夾、標籤或備註..." />
               <select id="filterStatus" class="select">
                 <option value="all">全部狀態</option>
+                <option value="SKIPPED">檢測例外</option>
                 <option value="VALID">正常有效</option>
                 <option value="INVALID_ONLY">全部失效 / 異常</option>
                 <option value="UNCHECKED">尚未檢測</option>
@@ -301,6 +302,8 @@
                   <button id="btnBulkCategory" class="btn btn-secondary btn-sm">批次修改建議</button>
                 </details>
                 <button id="btnBulkRecheck" class="btn btn-outline btn-sm"><svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#refresh"></use></svg> 批次重測</button>
+                <button id="btnBulkSkipScan" class="btn btn-outline btn-sm">加入檢測例外</button>
+                <button id="btnBulkResumeScan" class="btn btn-outline btn-sm">移除檢測例外</button>
                 <button id="btnBulkExport" class="btn btn-outline btn-sm"><svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#upload"></use></svg> 匯出勾選</button>
                 <button id="btnBulkDelete" class="btn btn-danger btn-sm"><svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#bin"></use></svg> 批次刪除</button>
               </div>
@@ -932,9 +935,12 @@
       </form>
     </div>
     <div class="drawer-footer">
+      <label class="drawer-scan-exception"><input id="edSkipScan" type="checkbox" /> <span>檢測例外</span></label>
+      <div class="drawer-footer-actions">
       <button id="btnDrawerRecheck" class="btn btn-outline btn-sm"><svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#refresh"></use></svg> 重新檢測</button>
       <button id="btnDrawerDelete" class="btn btn-danger-outline btn-sm"><svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#bin"></use></svg> 刪除</button>
       <button id="btnDrawerSave" class="btn btn-primary btn-sm"><svg class="ui-icon" aria-hidden="true"><use href="icons/interface.svg#save"></use></svg> 儲存變更</button>
+      </div>
     </div>
   </aside>
 

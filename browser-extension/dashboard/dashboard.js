@@ -539,9 +539,11 @@ function getFilteredAndSortedRecords() {
   const groups = taskView === 'organize' ? organizeGroups : reviewGroups;
   const taskFilters = reviewGroup ? [groups[reviewGroup].match] : Object.values(groups).map(({ match }) => match);
   const filtered = (state.records || []).filter((rec) => {
+    if (groups === reviewGroups && taskView && rec.skip_scan) return false;
     if (taskView && !taskFilters.some((match) => match(rec))) return false;
-    if (st === 'INVALID_ONLY' && (rec.is_valid === true || rec.check_result === CHECK_RESULT.UNCHECKED)) return false;
-    if (st !== 'all' && st !== 'INVALID_ONLY' && rec.check_result !== st) return false;
+    if (st === 'SKIPPED' && !rec.skip_scan) return false;
+    if (st === 'INVALID_ONLY' && (rec.skip_scan || rec.is_valid === true || rec.check_result === CHECK_RESULT.UNCHECKED)) return false;
+    if (!['all', 'SKIPPED', 'INVALID_ONLY'].includes(st) && rec.check_result !== st) return false;
     if (cat !== 'all' && (rec.category || '未分類') !== cat) return false;
     if (folder !== 'all' && (rec.folder_path || '未分類') !== folder) return false;
     if (tag === 'untagged' && rec.tags?.length) return false;
@@ -809,6 +811,27 @@ $('btnBulkTags').addEventListener('click', async (event) => {
     button.disabled = false;
   }
 });
+
+for (const [buttonId, skipScan] of [['btnBulkSkipScan', true], ['btnBulkResumeScan', false]]) {
+  $(buttonId).addEventListener('click', async (event) => {
+    const ids = [...selectedIds];
+    if (!ids.length) return;
+    const action = t(skipScan ? '加入檢測例外' : '移除檢測例外');
+    if (!confirm(`${action}（${ids.length}）？`)) return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      const data = await sendBg(MSG_TYPE.BULK_UPDATE_RECORDS, { ids, patch: { skip_scan: skipScan } });
+      for (const id of ids) selectedIds.delete(id);
+      applyFullState(data);
+      showToast(`${action}（${data.updated}）`);
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
 
 $('btnBulkCategory').addEventListener('click', async () => {
   const ids = [...selectedIds];
@@ -1793,7 +1816,7 @@ $('btnRunSyncToChrome').addEventListener('click', async () => {
 // ============================================================
 function getCleanupRecords() {
   return (state.records || []).filter((r) => {
-    if (r.check_result === CHECK_RESULT.VALID || r.check_result === CHECK_RESULT.UNCHECKED) return false;
+    if (r.skip_scan || r.check_result === CHECK_RESULT.VALID || r.check_result === CHECK_RESULT.UNCHECKED) return false;
     if (cleanupFilter !== 'ALL_BAD' && r.check_result !== cleanupFilter) return false;
     return true;
   });
@@ -1959,7 +1982,7 @@ function finishImport(message, success, canWriteBack = false) {
   importBusy = false;
   switchView('all');
   $('importResultText').textContent = message;
-  $('importStartScan').disabled = !success || !state.records.some((record) => record.check_result === CHECK_RESULT.UNCHECKED);
+  $('importStartScan').disabled = !success || !state.records.some((record) => !record.skip_scan && record.check_result === CHECK_RESULT.UNCHECKED);
   $('importBrowse').disabled = false;
   $('importGoWriteback').classList.toggle('hidden', !canWriteBack);
 }
@@ -2225,7 +2248,9 @@ function openDrawer(id) {
   $('edId').value = rec.id;
   $('edStatusBadge').textContent = `${t(meta.label)} · ${t(meta.hint)}`;
   $('edStatusBadge').dataset.checkResult = rec.check_result;
-  $('edHttpStatus').textContent = `HTTP ${rec.http_status || 0}`;
+  $('edHttpStatus').textContent = rec.http_status
+    ? `HTTP ${rec.http_status}`
+    : t('（未取得 HTTP 回應）');
   $('edPageTitle').textContent = rec.page_title || t('（無）');
   $('edSource').textContent = t(rec.source === 'chrome_bookmarks' ? '瀏覽器現有書籤' : '外部 HTML 匯入');
   $('edCheckedAt').textContent = rec.checked_at || t('尚未檢測');
@@ -2249,6 +2274,8 @@ function openDrawer(id) {
   $('edFolder').value = rec.folder_path || '未分類';
   $('edCategory').value = rec.category || '未分類';
   $('edTags').value = (rec.tags || []).join(', ');
+  $('edSkipScan').checked = Boolean(rec.skip_scan);
+  $('btnDrawerRecheck').disabled = Boolean(rec.skip_scan);
   $('edNotes').value = rec.notes || '';
   $('edSyncChromeRow').classList.toggle('hidden', !rec.chrome_bookmark_id);
   $('edSyncChrome').checked = false;
@@ -2264,6 +2291,7 @@ function openDrawer(id) {
 function drawerFingerprint() {
   return JSON.stringify([
     ...['edTitle', 'edUrl', 'edFolder', 'edCategory', 'edTags', 'edNotes'].map((id) => $(id).value),
+    $('edSkipScan').checked,
     $('edSyncChrome').checked,
   ]);
 }
@@ -2311,6 +2339,7 @@ $('btnDrawerSave').addEventListener('click', async () => {
       category: $('edCategory').value,
       tags,
       notes: $('edNotes').value,
+      skip_scan: $('edSkipScan').checked,
     },
   });
     applyFullState(data);

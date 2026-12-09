@@ -200,6 +200,21 @@ await test('analyzePageContent strips noise tags and builds <=300 char summary w
   assert.ok(!res.extracted_summary.includes('首頁 登入 註冊'));
 });
 
+await test('analyzePageContent rejects Next.js Flight transport as a readable page summary', () => {
+  const flightPayload = '4:I[61742,[],""]\n6:I[59121,[],""]\n5:["tag","assistants","d"]\n0:{"children":["(main-layout)",{"children":["explore",{"children":[["tag","assistants","d"],{"children":["__PAGE__",{}]}]}]}],"value":"$undefined"}';
+  const result = analyzePageContent({
+    html: flightPayload,
+    bookmarkTitle: 'Continue',
+    originalUrl: 'https://hub.continue.dev/explore/assistants',
+  });
+
+  assert.equal(result.check_result, CHECK_RESULT.BLOCKED_WAF);
+  assert.equal(result.is_valid, 'unknown');
+  assert.equal(result.extracted_summary, '');
+  assert.equal(result.detected_title, '');
+  assert.equal(result.reason, 'framework_transport_payload');
+});
+
 // 6. Soft 404 / Domain Changed / WAF detection
 await test('analyzePageContent accurately detects SOFT_404_PARKED, DOMAIN_CHANGED, and BLOCKED_WAF', () => {
   const parked = analyzePageContent({

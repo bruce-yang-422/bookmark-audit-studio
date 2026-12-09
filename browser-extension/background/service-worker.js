@@ -275,7 +275,7 @@ function findPopupRecord(url, bookmarkId) {
 
 async function enqueueRechecks(ids) {
   const queued = new Set([...jobMeta.queueIds, ...(jobMeta.inFlightIds || [])]);
-  const valid = [...new Set(ids)].filter((id) => recordsMap.has(id) && !queued.has(id));
+  const valid = [...new Set(ids)].filter((id) => recordsMap.has(id) && !recordsMap.get(id).skip_scan && !queued.has(id));
   if (!valid.length) return false;
   const active = jobMeta.status === 'running' || jobMeta.status === 'paused';
   jobMeta.queueIds.push(...valid);
@@ -783,7 +783,7 @@ async function checkSingleBookmark(record, { isTimeoutRetry = false } = {}) {
 // ============================================================
 async function commitScanResult(id, patch) {
   const existing = recordsMap.get(id);
-  if (!existing) return;
+  if (!existing || existing.skip_scan) return;
 
   const merged = { ...existing, ...patch };
   if (settings.autoClassifyOnScan && merged.check_result === CHECK_RESULT.VALID &&
@@ -831,7 +831,7 @@ async function runSchedulerLoop() {
           const isTimeoutRetry = jobMeta.queueIds.length === 0;
           const nextId = isTimeoutRetry ? jobMeta.timeoutRetryIds.shift() : jobMeta.queueIds.shift();
           const record = recordsMap.get(nextId);
-          if (!record) continue;
+          if (!record || record.skip_scan) continue;
 
           activeWorkers++;
           const currentGen = jobGeneration;
@@ -891,7 +891,7 @@ async function runSchedulerLoop() {
       if (jobMeta.wafQueueItems.length > 0) {
         const wafEntry = jobMeta.wafQueueItems.shift();
         const record = recordsMap.get(wafEntry.id);
-        if (!record) continue;
+        if (!record || record.skip_scan) continue;
 
         const currentGen = jobGeneration;
         if (!jobMeta.inFlightIds.includes(record.id)) {
@@ -925,7 +925,7 @@ async function runSchedulerLoop() {
       // Final safeguard: during full scan, ensure zero UNCHECKED records were orphaned
       if (jobMeta.runLabel === '批次檢測') {
         const orphanedUnchecked = getAllRecordsArray()
-          .filter((r) => r.check_result === CHECK_RESULT.UNCHECKED)
+          .filter((r) => !r.skip_scan && r.check_result === CHECK_RESULT.UNCHECKED)
           .map((r) => r.id);
         if (orphanedUnchecked.length > 0) {
           jobMeta.queueIds.push(...orphanedUnchecked);
@@ -1164,7 +1164,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           await idbReplaceAllBookmarks(records);
           recordsMap = new Map(records.map((record) => [record.id, record]));
           jobGeneration++;
-          const pending = records.filter((record) => record.check_result === CHECK_RESULT.UNCHECKED);
+          const pending = records.filter((record) => !record.skip_scan && record.check_result === CHECK_RESULT.UNCHECKED);
           jobMeta = {
             ...createEmptyJobMeta(),
             status: pending.length ? 'ready' : records.length ? 'completed' : 'idle',
@@ -1227,7 +1227,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           jobMeta.wafQueueItems.length === 0
         ) {
           const unchecked = getAllRecordsArray()
-            .filter((r) => r.check_result === CHECK_RESULT.UNCHECKED)
+            .filter((r) => !r.skip_scan && r.check_result === CHECK_RESULT.UNCHECKED)
             .map((r) => r.id);
           if (unchecked.length === 0) {
             sendResponse({ ok: false, error: '目前沒有待檢測的書籤' });
@@ -1322,6 +1322,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           category_locked: patch.category !== undefined ? true : prev.category_locked,
           tags: Array.isArray(patch.tags) ? patch.tags : prev.tags,
           notes: patch.notes !== undefined ? String(patch.notes) : prev.notes,
+          skip_scan: typeof patch.skip_scan === 'boolean' ? patch.skip_scan : prev.skip_scan,
         };
 
         let browserSync = syncToChrome ? 'unlinked' : 'not_requested';
@@ -1355,6 +1356,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           const next = {
             ...prev,
             ...(suggestedTags.length ? { tags: suggestedTags } : {}),
+            ...(typeof patch.skip_scan === 'boolean' ? { skip_scan: patch.skip_scan } : {}),
             ...(patch.category !== undefined ? { category: patch.category, category_locked: true } : {}),
             ...(Array.isArray(patch.addTags)
               ? { tags: [...new Set([...(prev.tags || []), ...patch.addTags])] }
@@ -1730,7 +1732,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         }
 
         const uncheckedIds = normalized
-          .filter((r) => r.check_result === CHECK_RESULT.UNCHECKED)
+          .filter((r) => !r.skip_scan && r.check_result === CHECK_RESULT.UNCHECKED)
           .map((r) => r.id);
 
         if (mergeMode !== 'append') {
