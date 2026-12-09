@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.0-4F46E5?style=flat-square" alt="Version 1.0.0" />
+  <img src="https://img.shields.io/badge/Version-1.1.0-4F46E5?style=flat-square" alt="Version 1.1.0" />
   <img src="https://img.shields.io/badge/Manifest-V3-2563EB?style=flat-square" alt="Manifest V3" />
   <img src="https://img.shields.io/badge/Browser-Chrome%20%7C%20Edge-0EA5E9?style=flat-square" alt="Chrome | Edge" />
   <img src="https://img.shields.io/badge/Storage-IndexedDB%20%7C%20100%25%20Local-10B981?style=flat-square" alt="IndexedDB 100% Local" />
@@ -31,6 +31,7 @@
   - **頂部 KPI 儀表板與全域進度橫幅**：即時呈現總書籤數、有效網址數與存活率、失效／異常數、已分類／未分類比例，以及即時批次／重測進度條。
   - **側欄導覽與快速分類樹**：提供首頁、全部書籤、檢測任務中心、標籤管理、分類資料夾、待檢查、待整理和系統設定。
   - **主資料表格（Data Grid）**：支援多欄位排序、即時關鍵字搜尋、依狀態／分類／資料夾篩選、側滑詳細編輯抽屜（可同步更新瀏覽器書籤標題與網址），以及批次重新檢測、批次修改分類、批次移至瀏覽器資料夾、批次匯出與批次刪除。
+  - **檢測例外**：單筆或批次加入內網、本機等書籤，並在「全部書籤」按狀態篩選或取消例外。
 - **三軌書籤來源、資料夾雙向控制與跨電腦編輯**：
   - **一鍵讀取與即時控制瀏覽器書籤**：透過 `chrome.bookmarks` API 讀取書籤樹，支援直接在後台新增／改名／移動／刪除瀏覽器資料夾、新增書籤，以及一鍵依分類或原路徑寫回／重組瀏覽器書籤。
   - **外部 HTML 匯入**：支援拖曳或上傳 `bookmarks*.html`（支援覆蓋或附加模式），完整保留巢狀 `<DL>`／`<H3>` 資料夾路徑。
@@ -68,7 +69,7 @@
 
 一般使用請下載並解壓縮 [GitHub Releases 的安裝 ZIP](https://github.com/bruce-yang-422/bookmark-audit-studio/releases/latest)。
 
-Git 原始碼和 GitHub 的 Source code ZIP 裡，`browser-extension/dist/` 只有 `.gitkeep`。若要從原始碼安裝，先在 `browser-extension/` 執行 `npm ci` 和 `npm run build`，再選建置後的 `dist/`。
+Git 倉庫已追蹤建置好的 `browser-extension/dist/`，可直接載入。修改原始碼後，在 `browser-extension/` 執行 `npm ci` 和 `npm run build` 重新建置。
 
 1. 開啟瀏覽器前往 `chrome://extensions/`（Edge 為 `edge://extensions/`）。
 2. 開啟右上角 **「開發人員模式」**。

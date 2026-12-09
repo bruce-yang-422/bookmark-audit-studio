@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.0-4F46E5?style=flat-square" alt="Version 1.0.0" />
+  <img src="https://img.shields.io/badge/Version-1.1.0-4F46E5?style=flat-square" alt="Version 1.1.0" />
   <img src="https://img.shields.io/badge/Manifest-V3-2563EB?style=flat-square" alt="Manifest V3" />
   <img src="https://img.shields.io/badge/Browser-Chrome%20%7C%20Edge-0EA5E9?style=flat-square" alt="Chrome | Edge" />
   <img src="https://img.shields.io/badge/Storage-IndexedDB%20%7C%20100%25%20Local-10B981?style=flat-square" alt="IndexedDB 100% Local" />
@@ -31,6 +31,7 @@ Built around a **Full-Screen Dashboard (`dashboard.html`) + Local IndexedDB + Ba
   - **Top KPI Cards**: Real-time totals for bookmarks, valid URLs & survival rate, dead/anomalous links, and classified vs. unclassified ratio.
   - **Sidebar navigation and folder shortcuts**: Home, All bookmarks, Link checks, Tags, Folders and sync, Needs attention, To organize, and Settings.
   - **Data Grid**: Multi-column sorting, instant keyword search, status/category/folder filters, slide-over record detail editor (with live Chrome bookmark title/URL sync and folder move), and bulk actions (recheck, re-categorize, move to browser folder, export, delete).
+  - **Scan exceptions**: Exclude individual bookmarks or selected groups from checks. Use the status filter in All bookmarks to review or remove exceptions.
 - **Multi-Source Import, Live Folder Control & Cross-Machine Workflow**:
   - **Live Chrome/Edge Bookmarks & Folder Control**: Read via `chrome.bookmarks.getTree()`, create/rename/move/delete real browser folders and bookmarks directly from the dashboard, and one-click write back or reorganize categorized bookmarks into Chrome/Edge.
   - **External HTML Import**: Drag and drop `bookmarks*.html` exports (replace or append mode), preserving nested `<DL>` / `<H3>` folder paths.
@@ -69,7 +70,7 @@ Built around a **Full-Screen Dashboard (`dashboard.html`) + Local IndexedDB + Ba
 
 Download and extract the installation ZIP from [GitHub Releases](https://github.com/bruce-yang-422/bookmark-audit-studio/releases/latest).
 
-A Git checkout or GitHub Source code ZIP contains only `.gitkeep` in `browser-extension/dist/`. To install from source, run `npm ci` and `npm run build` from `browser-extension/`, then load the generated `dist/` folder.
+The repository tracks the built `browser-extension/dist/` folder, which can be loaded directly. After changing the source, run `npm ci` and `npm run build` in `browser-extension/` to rebuild it.
 
 1. Open `chrome://extensions/` in Chrome (or `edge://extensions/` in Edge).
 2. Turn on **Developer mode** in the top-right corner.
